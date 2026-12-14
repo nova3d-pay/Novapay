@@ -1,1 +1,2831 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaPay - 3D Smart E-Wallet</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- QR Code Generator Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Firebase Compat SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #090d16, #02040a);
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+        }
 
+        /* 3D Perspective & Glassmorphism */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+
+        .card-3d {
+            background: linear-gradient(145deg, rgba(23, 32, 51, 0.9), rgba(11, 17, 30, 0.96));
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 
+                0 20px 35px -10px rgba(0, 0, 0, 0.75),
+                inset 0 1px 1px rgba(255, 255, 255, 0.18),
+                0 0 20px rgba(56, 189, 248, 0.06);
+            transform-style: preserve-3d;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .wallet-card-3d {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 45%, #311042 100%);
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            box-shadow: 
+                0 22px 45px rgba(15, 23, 42, 0.9),
+                inset 0 2px 4px rgba(255, 255, 255, 0.28),
+                inset 0 -4px 12px rgba(0, 0, 0, 0.65);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .wallet-card-3d::before {
+            content: '';
+            position: absolute;
+            top: -60%;
+            left: -40%;
+            width: 180%;
+            height: 180%;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, transparent 65%);
+            transform: rotate(25deg);
+            pointer-events: none;
+        }
+
+        /* Notebook / Ledger Ruled Paper Style for Commission History */
+        .notebook-ledger {
+            background-color: #0b1120;
+            background-image: linear-gradient(to bottom, transparent 35px, rgba(99, 102, 241, 0.18) 36px);
+            background-size: 100% 36px;
+            border-left: 3px solid #f43f5e;
+            position: relative;
+        }
+
+        /* 3D Tactile Push Buttons */
+        .btn-3d {
+            position: relative;
+            transition: all 0.14s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5), 0 8px 16px rgba(0, 0, 0, 0.45);
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 3px 6px rgba(0, 0, 0, 0.45);
+        }
+
+        .btn-3d-blue {
+            background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+            box-shadow: 0 4px 0 #1e3a8a, 0 8px 18px rgba(29, 78, 216, 0.38);
+        }
+        .btn-3d-emerald {
+            background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+            box-shadow: 0 4px 0 #064e3b, 0 8px 18px rgba(4, 120, 87, 0.38);
+        }
+        .btn-3d-amber {
+            background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+            box-shadow: 0 4px 0 #78350f, 0 8px 18px rgba(217, 119, 6, 0.38);
+        }
+        .btn-3d-rose {
+            background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
+            box-shadow: 0 4px 0 #881337, 0 8px 18px rgba(190, 18, 60, 0.38);
+        }
+        .btn-3d-purple {
+            background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%);
+            box-shadow: 0 4px 0 #4c1d95, 0 8px 18px rgba(109, 40, 217, 0.38);
+        }
+        .btn-3d-cyan {
+            background: linear-gradient(180deg, #06b6d4 0%, #0e7490 100%);
+            box-shadow: 0 4px 0 #164e63, 0 8px 18px rgba(14, 116, 144, 0.38);
+        }
+
+        /* 3D NovaPay Logo Emblem */
+        .novapay-logo-3d {
+            background: linear-gradient(135deg, #38bdf8 0%, #6366f1 50%, #ec4899 100%);
+            box-shadow: 0 6px 15px rgba(99, 102, 241, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+        }
+
+        /* Continuous Right-to-Left Marquee Slider */
+        @keyframes marqueeRTL {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        .marquee-wrapper {
+            display: flex;
+            width: max-content;
+            animation: marqueeRTL 34s linear infinite;
+        }
+        .marquee-wrapper:hover {
+            animation-play-state: paused;
+        }
+
+        /* Floating Animation */
+        @keyframes float3D {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .animate-float-3d {
+            animation: float3D 3.2s ease-in-out infinite;
+        }
+
+        /* Mobile App Container */
+        .app-shell {
+            max-width: 460px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #070b14 0%, #0d1424 100%);
+            box-shadow: 0 0 70px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.07);
+            position: relative;
+        }
+
+        /* QR Scanner Container Styling */
+        #bep20-qr-box img, #bep20-qr-box canvas {
+            margin: 0 auto;
+            border-radius: 10px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+        ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.5); border-radius: 10px; }
+
+        @keyframes slideDownFade {
+            from { opacity: 0; transform: translateY(-12px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .tx-item-new { animation: slideDownFade 0.4s ease-out; }
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- USER INBOX MODAL (AUTOMATIC MESSAGES FOR BALANCE, TX & KYC)           -->
+    <!-- ===================================================================== -->
+    <div id="inbox-modal" class="hidden fixed inset-0 z-[110] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="card-3d rounded-3xl p-5 w-full max-w-sm border-cyan-500/30 space-y-4 max-h-[82vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 flex items-center justify-center">
+                        <i class="fa-solid fa-inbox text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-white" data-i18n="inbox_title">ইনবক্স (Inbox)</h3>
+                        <p class="text-[10px] text-slate-400" data-i18n="inbox_sub">ব্যালেন্স, লেনদেন ও KYC আপডেট</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="markAllInboxRead()" class="text-[10px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold" data-i18n="mark_all_read">
+                        সব পড়া হয়েছে
+                    </button>
+                    <button onclick="closeInboxModal()" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="inbox-messages-list" class="space-y-2.5 overflow-y-auto pr-1 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- DISCRETE MASTER ADMIN PASSCODE MODAL                                  -->
+    <!-- ===================================================================== -->
+    <div id="admin-pin-modal" class="hidden fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="card-3d rounded-3xl p-6 w-full max-w-xs border-indigo-500/40 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl novapay-logo-3d flex items-center justify-center text-white font-black text-sm">N</div>
+                    <h3 class="text-sm font-bold text-white">Mastar Admin</h3>
+                </div>
+                <button onclick="closeAdminPinModal()" class="text-slate-400 hover:text-white text-sm">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="verifyAdminPin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Mastar Admin পাসওয়ার্ড দিন</label>
+                    <input type="password" id="admin-pin-input" required placeholder="অ্যাডমিন পাসওয়ার্ড লিখুন"
+                        class="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm font-semibold text-white focus:border-indigo-500 focus:outline-none">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl font-bold text-xs text-white btn-3d btn-3d-blue">
+                    প্রবেশ করুন
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 1. USER MOBILE APPLICATION VIEW (NOVAPAY)                             -->
+    <!-- ===================================================================== -->
+    <div id="user-app-container" class="app-shell flex flex-col justify-between pb-24">
+
+        <!-- AUTHENTICATION SCREEN (LOGIN & REGISTER) -->
+        <div id="auth-screen" class="p-6 flex-1 flex flex-col justify-center">
+            <div class="text-center mb-7">
+                <!-- Secret Admin Trigger on Logo -->
+                <div onclick="openAdminPinModal()" class="w-20 h-20 mx-auto rounded-3xl novapay-logo-3d p-0.5 animate-float-3d mb-4 cursor-pointer flex items-center justify-center">
+                    <div class="w-full h-full bg-slate-950/90 rounded-[22px] flex items-center justify-center">
+                        <span class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-tr from-cyan-400 via-indigo-400 to-pink-400">N</span>
+                    </div>
+                </div>
+                <h1 class="text-3xl font-black tracking-tight text-white">Nova<span class="text-cyan-400">Pay</span></h1>
+                <p class="text-xs text-slate-400 mt-1" data-i18n="app_tagline">স্মার্ট 3D ই-ওয়ালেট ও এজেন্ট পেমেন্ট সিস্টেম</p>
+            </div>
+
+            <!-- Auth Tabs -->
+            <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-900/90 rounded-2xl border border-slate-800 mb-6">
+                <button onclick="toggleAuthTab('login')" id="tab-login-btn" class="py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white shadow-lg transition" data-i18n="tab_login">লগইন (Login)</button>
+                <button onclick="toggleAuthTab('register')" id="tab-register-btn" class="py-2.5 rounded-xl text-sm font-bold text-slate-400 hover:text-white transition" data-i18n="tab_register">রেজিস্টার (Register)</button>
+            </div>
+
+            <!-- LOGIN FORM -->
+            <form id="login-form" onsubmit="handleLogin(event)" class="card-3d rounded-3xl p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="label_phone">মোবাইল নম্বর</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-phone absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                        <input type="tel" id="login-phone" required placeholder="রেজিস্টার্ড মোবাইল নম্বর"
+                            class="w-full pl-10 pr-4 py-3 bg-slate-950/90 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-semibold text-slate-300" data-i18n="label_password">পাসওয়ার্ড</label>
+                        <a href="https://t.me/Novapay3d" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 underline decoration-cyan-500/40" data-i18n="forgot_password">
+                            পাসওয়ার্ড ভুলে গেছেন
+                        </a>
+                    </div>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                        <input type="password" id="login-pass" required placeholder="আপনার পাসওয়ার্ড"
+                            class="w-full pl-10 pr-4 py-3 bg-slate-950/90 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-xl font-bold text-white btn-3d btn-3d-blue text-sm mt-2" data-i18n="btn_login_submit">
+                    <i class="fa-solid fa-right-to-bracket mr-1.5"></i> NovaPay-তে প্রবেশ করুন
+                </button>
+                <p class="text-[11px] text-center text-slate-400 pt-1" data-i18n="login_hint">অ্যাকাউন্ট না থাকলে উপরে রেজিস্টার ট্যাবে গিয়ে নতুন অ্যাকাউন্ট খুলুন।</p>
+            </form>
+
+            <!-- REGISTER FORM -->
+            <form id="register-form" onsubmit="handleRegister(event)" class="hidden card-3d rounded-3xl p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="label_fullname">আপনার পূর্ণ নাম</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                        <input type="text" id="reg-name" required placeholder="যেমন: তানভীর আহমেদ"
+                            class="w-full pl-10 pr-4 py-3 bg-slate-950/90 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="label_phone_11">মোবাইল নম্বর (১১ ডিজিট)</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-phone absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                        <input type="tel" id="reg-phone" required placeholder="01XXXXXXXXX"
+                            class="w-full pl-10 pr-4 py-3 bg-slate-950/90 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="label_password">পাসওয়ার্ড</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-key absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                        <input type="password" id="reg-pass" required placeholder="নতুন পাসওয়ার্ড দিন"
+                            class="w-full pl-10 pr-4 py-3 bg-slate-950/90 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="label_confirm_pass">কনফার্ম পাসওয়ার্ড</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-shield-check absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                        <input type="password" id="reg-confirm-pass" required placeholder="পাসওয়ার্ডটি পুনরায় লিখুন"
+                            class="w-full pl-10 pr-4 py-3 bg-slate-950/90 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-xl font-bold text-white btn-3d btn-3d-emerald text-sm" data-i18n="btn_register_submit">
+                    <i class="fa-solid fa-user-plus mr-1.5"></i> রেজিস্ট্রেশন সম্পন্ন করুন
+                </button>
+            </form>
+        </div>
+
+        <!-- MAIN LOGGED-IN USER DASHBOARD -->
+        <div id="main-app-view" class="hidden flex-1 flex flex-col">
+            
+            <!-- App Header -->
+            <header class="px-5 pt-4 pb-3 flex items-center justify-between border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30">
+                <div class="flex items-center gap-2.5">
+                    <button onclick="openAdminPinModal()" class="w-9 h-9 rounded-xl novapay-logo-3d flex items-center justify-center text-white font-black text-base shadow-lg">
+                        N
+                    </button>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-base font-black tracking-tight text-white">Nova<span class="text-cyan-400">Pay</span></span>
+                            <span id="header-kyc-badge" class="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">Unverified</span>
+                        </div>
+                        <p id="header-user-info" class="text-[11px] text-slate-400">User • 01700000000</p>
+                    </div>
+                </div>
+
+                <!-- Online Status + Small Inbox Icon -->
+                <div class="flex items-center gap-2">
+                    <span class="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Online
+                    </span>
+                    <button onclick="openInboxModal()" title="Inbox" class="relative w-8 h-8 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-cyan-300 flex items-center justify-center transition">
+                        <i class="fa-solid fa-inbox text-xs"></i>
+                        <span id="inbox-unread-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center shadow">0</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- TAB 1: HOME SCREEN -->
+            <section id="tab-home" class="p-4 space-y-5">
+                
+                <!-- 3D Glossy Wallet Balance Card -->
+                <div class="perspective-1000">
+                    <div class="wallet-card-3d rounded-3xl p-5 text-white">
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <span class="text-xs uppercase tracking-wider text-indigo-200 font-semibold" data-i18n="main_balance_label">মূল ব্যালেন্স (Main Balance)</span>
+                                <div class="flex items-baseline gap-1.5 mt-1">
+                                    <span class="text-xl font-bold text-cyan-300">৳</span>
+                                    <h3 id="display-balance" class="text-3xl font-extrabold tracking-tight">0.00</h3>
+                                </div>
+                            </div>
+                            <div class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center animate-float-3d">
+                                <i class="fa-solid fa-wallet text-cyan-300 text-xl"></i>
+                            </div>
+                        </div>
+
+                        <!-- 3 Compact Metrics in One Line Under Main Balance -->
+                        <div class="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-white/15 text-center">
+                            <div class="bg-black/35 rounded-xl px-1.5 py-2 border border-white/10">
+                                <p class="text-[9px] text-indigo-200 truncate" data-i18n="total_commission_short">মোট কমিশন</p>
+                                <p class="text-[11px] font-extrabold text-emerald-400 mt-0.5 truncate">৳<span id="display-commission">0.00</span></p>
+                            </div>
+                            <div class="bg-black/35 rounded-xl px-1.5 py-2 border border-white/10">
+                                <p class="text-[9px] text-indigo-200 truncate" data-i18n="active_gateway_short">একটিভ গেটওয়ে</p>
+                                <p class="text-[11px] font-extrabold text-cyan-300 mt-0.5 truncate"><span id="display-active-gateways">0</span></p>
+                            </div>
+                            <div class="bg-black/35 rounded-xl px-1.5 py-2 border border-white/10">
+                                <p class="text-[9px] text-indigo-200 truncate" data-i18n="today_success_tx_short">সফল লেনদেন</p>
+                                <p class="text-[11px] font-extrabold text-amber-300 mt-0.5 truncate"><span id="display-today-success-tx">0</span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top Up ব্যালেন্স Button Directly Underneath Main Balance Card -->
+                    <button onclick="openTopUpModal()" class="w-full mt-3 py-3.5 px-4 rounded-2xl btn-3d btn-3d-amber flex items-center justify-center gap-2 font-extrabold text-sm text-white">
+                        <i class="fa-solid fa-plus-circle text-base"></i>
+                        <span data-i18n="btn_topup_binance">Top Up ব্যালেন্স (Binance USDT)</span>
+                    </button>
+                </div>
+
+                <!-- 20 PLATFORMS SINGLE-LINE AUTO-SLIDER (RIGHT TO LEFT) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5" data-i18n="approved_20_sites">
+                            <i class="fa-solid fa-globe text-cyan-400"></i> অনুমোদিত ২০টি সাইট
+                        </h3>
+                        <span class="text-[10px] text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded-full border border-cyan-500/30">Live Auto-Slide</span>
+                    </div>
+
+                    <div class="relative overflow-hidden py-2 bg-slate-900/70 rounded-2xl border border-slate-800/90 shadow-inner">
+                        <div class="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-slate-950 to-transparent z-10"></div>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-slate-950 to-transparent z-10"></div>
+                        <div id="platforms-marquee-track" class="marquee-wrapper gap-3 px-3"></div>
+                    </div>
+                </div>
+
+                <!-- LIVE MASKED TRANSACTION FEED -->
+                <div class="card-3d rounded-3xl p-4 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span class="relative flex h-2.5 w-2.5">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                            </span>
+                            <h3 class="text-sm font-bold text-white" data-i18n="live_feed_title">লাইভ লেনদেন (Live Feed)</h3>
+                        </div>
+                        <span class="text-[10px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded-md" data-i18n="live_feed_badge">প্রতি মিনিটে আপডেট</span>
+                    </div>
+
+                    <div id="live-feed-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+                </div>
+            </section>
+
+            <!-- TAB 2: TRANSACTION HISTORY & ADMIN SENT TRANSACTIONS -->
+            <section id="tab-requests" class="hidden p-4 space-y-4">
+                <div class="card-3d rounded-3xl p-4 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                        <h2 class="text-base font-bold text-white flex items-center gap-2" data-i18n="tx_history_title">
+                            <i class="fa-solid fa-clock-rotate-left text-indigo-400"></i> লেনদেন ও রিকোয়েস্ট হিস্ট্রি
+                        </h2>
+                        <span class="text-[10px] text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-500/30" data-i18n="tx_live_status">সফল লেনদেন আপডেট</span>
+                    </div>
+                    <div id="user-requests-history" class="space-y-2.5 max-h-[68vh] overflow-y-auto pr-1">
+                        <div class="p-6 text-center rounded-2xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400" data-i18n="no_tx_history">আপনার কোন লেনদেন হিস্ট্রি নেই</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: GATEWAY MANAGEMENT (ADD & DELETE WITH LIVE ADMIN SYNC) -->
+            <section id="tab-gateways" class="hidden p-4 space-y-5">
+                <div class="card-3d rounded-3xl p-5">
+                    <h2 class="text-lg font-bold text-white mb-1 flex items-center gap-2" data-i18n="gw_add_title">
+                        <i class="fa-solid fa-building-columns text-cyan-400"></i> পেমেন্ট গেটওয়ে যোগ করুন
+                    </h2>
+                    <p class="text-xs text-slate-400 mb-4" data-i18n="gw_add_desc">নগদ, বিকাশ, রকেট বা উপায়—যত খুশি তত নম্বর যোগ করুন। নম্বর এড করার আগে নাম্বারটি ভালো করে যাচাই করে নিন, ভুল নাম্বার অ্যাড করলে কোম্পানি কোনো ভাবে দায়ী থাকবে না।</p>
+
+                    <form onsubmit="addUserGateway(event)" class="space-y-3.5">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="gw_provider_label">গেটওয়ে মাধ্যম</label>
+                                <select id="gw-provider" class="w-full px-3 py-3 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:border-cyan-500 focus:outline-none">
+                                    <option value="bKash">বিকাশ (bKash)</option>
+                                    <option value="Nagad">নগদ (Nagad)</option>
+                                    <option value="Rocket">রকেট (Rocket)</option>
+                                    <option value="Upay">উপায় (Upay)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="gw_type_label">অ্যাকাউন্ট ধরন</label>
+                                <select id="gw-type" class="w-full px-3 py-3 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:border-cyan-500 focus:outline-none">
+                                    <option value="Personal">পার্সোনাল (Personal)</option>
+                                    <option value="Agent">এজেন্ট (Agent)</option>
+                                    <option value="Merchant">মার্চেন্ট (Merchant)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="gw_number_label">ওয়ালেট নম্বর</label>
+                            <input type="tel" id="gw-number" required placeholder="01XXXXXXXXX"
+                                class="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:border-cyan-500 focus:outline-none">
+                        </div>
+                        <button type="submit" class="w-full py-3.5 rounded-xl font-bold text-white btn-3d btn-3d-blue text-sm" data-i18n="gw_add_btn">
+                            <i class="fa-solid fa-plus-circle mr-1.5"></i> গেটওয়ে যুক্ত করুন
+                        </button>
+                    </form>
+                </div>
+
+                <!-- List of Added Active Gateways with Small Delete Button -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="text-sm font-bold text-white" data-i18n="gw_active_list_title">আপনার অ্যাক্টিভ গেটওয়ে সমূহ</h3>
+                        <span id="gw-count-badge" class="text-xs font-bold text-emerald-400 bg-emerald-950/70 px-2.5 py-0.5 rounded-full border border-emerald-500/30">0 Active</span>
+                    </div>
+                    <div id="gateways-list" class="space-y-2.5"></div>
+                </div>
+            </section>
+
+            <!-- TAB 4: COMMISSION DASHBOARD (DAILY NOTEBOOK LEDGER + RATE) -->
+            <section id="tab-commission" class="hidden p-4 space-y-5">
+                <div class="wallet-card-3d rounded-3xl p-5 text-white">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs uppercase tracking-wider text-indigo-200" data-i18n="comm_dashboard_title">মোট কমিশন ড্যাশবোর্ড</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                            <span data-i18n="comm_rate_label">কমিশন রেট</span>: <span id="comm-rate-display">2.5</span>%
+                        </span>
+                    </div>
+                    <h2 class="text-3xl font-extrabold text-emerald-400 mt-1.5">৳ <span id="comm-total-display">0.00</span></h2>
+                    <p class="text-xs text-slate-300 mt-1"><span data-i18n="comm_rate_note_prefix">প্রতিটি সফল লেনদেনে</span> <span id="comm-rate-sub" class="font-bold text-amber-300">2.5%</span> <span data-i18n="comm_rate_note_suffix">হারে কমিশন যোগ হয়।</span></p>
+                </div>
+
+                <!-- Notebook Style Daily Commission History -->
+                <div class="card-3d rounded-3xl p-4 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2" data-i18n="comm_ledger_title">
+                            <i class="fa-solid fa-book-open text-amber-400"></i> প্রতিদিনের কমিশন খাতা (হিস্ট্রি)
+                        </h3>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-bold" data-i18n="comm_daily_badge">দৈনিক হিসাব</span>
+                    </div>
+
+                    <div id="commission-history-list" class="notebook-ledger rounded-2xl p-3.5 pl-4 space-y-2 text-xs min-h-[220px]"></div>
+                </div>
+            </section>
+
+            <!-- TAB 5: SETTINGS (LANGUAGE SWITCHER, SUPPORT TELEGRAM, KYC, NUMBER, PASSWORD, LOGOUT) -->
+            <section id="tab-settings" class="hidden p-4 space-y-4">
+                <div class="card-3d rounded-3xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2" data-i18n="settings_title">
+                            <i class="fa-solid fa-gear text-indigo-400"></i> অ্যাকাউন্ট সেটিংস
+                        </h2>
+                        <span id="settings-kyc-status" class="text-xs px-2.5 py-1 rounded-full font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">KYC: Unverified</span>
+                    </div>
+
+                    <!-- LANGUAGE SWITCHER: BANGLA / ENGLISH / CHINA -->
+                    <div class="p-4 rounded-2xl bg-slate-950/85 border border-slate-800 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-language text-sm"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-white" data-i18n="language_option_title">ভাষা নির্বাচন (Language)</h3>
+                                    <p class="text-[10px] text-slate-400" data-i18n="language_option_sub">বাংলা, English অথবা 中文 পরিবর্তন করুন</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 pt-1">
+                            <button type="button" onclick="setAppLanguage('bn')" id="lang-btn-bn" class="py-2 px-2 rounded-xl text-xs font-extrabold border transition bg-indigo-600 text-white border-indigo-400/50">
+                                বাংলা
+                            </button>
+                            <button type="button" onclick="setAppLanguage('en')" id="lang-btn-en" class="py-2 px-2 rounded-xl text-xs font-extrabold border transition bg-slate-900 text-slate-300 border-slate-700 hover:text-white">
+                                English
+                            </button>
+                            <button type="button" onclick="setAppLanguage('zh')" id="lang-btn-zh" class="py-2 px-2 rounded-xl text-xs font-extrabold border transition bg-slate-900 text-slate-300 border-slate-700 hover:text-white">
+                                中文 (China)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- KYC VERIFICATION (VISIBLE) -->
+                    <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between cursor-pointer" onclick="toggleSettingsBox('kyc-box')">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-id-card"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-white" data-i18n="kyc_verify_title">KYC ভেরিফিকেশন</h3>
+                                    <p class="text-[11px] text-slate-400" data-i18n="kyc_verify_sub">এনআইডি কার্ড দিয়ে অ্যাকাউন্ট ভেরিফাই করুন</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
+                        </div>
+
+                        <form id="kyc-box" onsubmit="submitKYC(event)" class="hidden pt-3 border-t border-slate-800 space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="kyc_nid_name_label">১. এনআইডি কার্ড অনুযায়ী পূর্ণ নাম</label>
+                                <input type="text" id="kyc-nid-name" required placeholder="NID কার্ড অনুযায়ী নাম"
+                                    class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:border-indigo-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="kyc_nid_num_label">২. এনআইডি (NID) কার্ড নাম্বার</label>
+                                <input type="number" id="kyc-nid-number" required placeholder="NID নম্বর লিখুন"
+                                    class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:border-indigo-500 focus:outline-none">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="kyc_front_label">৩. এনআইডি সামনের অংশ</label>
+                                    <label class="flex flex-col items-center justify-center h-24 border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl cursor-pointer bg-slate-900/60 overflow-hidden relative">
+                                        <img id="preview-nid-front" class="hidden w-full h-full object-cover" alt="NID Front">
+                                        <div id="placeholder-nid-front" class="text-center p-2">
+                                            <i class="fa-solid fa-camera text-indigo-400 text-lg"></i>
+                                            <p class="text-[10px] text-slate-400 mt-1" data-i18n="upload_front">সামনের ছবি দিন</p>
+                                        </div>
+                                        <input type="file" accept="image/*" required onchange="previewKYCImage(event, 'front')" class="hidden">
+                                    </label>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="kyc_back_label">৪. এনআইডি পিছনের অংশ</label>
+                                    <label class="flex flex-col items-center justify-center h-24 border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl cursor-pointer bg-slate-900/60 overflow-hidden relative">
+                                        <img id="preview-nid-back" class="hidden w-full h-full object-cover" alt="NID Back">
+                                        <div id="placeholder-nid-back" class="text-center p-2">
+                                            <i class="fa-solid fa-camera text-indigo-400 text-lg"></i>
+                                            <p class="text-[10px] text-slate-400 mt-1" data-i18n="upload_back">পিছনের ছবি দিন</p>
+                                        </div>
+                                        <input type="file" accept="image/*" required onchange="previewKYCImage(event, 'back')" class="hidden">
+                                    </label>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-3 rounded-xl font-bold text-white btn-3d btn-3d-emerald text-xs" data-i18n="kyc_submit_btn">
+                                <i class="fa-solid fa-paper-plane mr-1"></i> ৫. KYC তথ্য সাবমিট করুন
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- CHANGE NUMBER -->
+                    <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between cursor-pointer" onclick="toggleSettingsBox('number-box')">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-mobile-retro"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-white" data-i18n="change_num_title">নম্বর পরিবর্তন (Change Number)</h3>
+                                    <p class="text-[11px] text-slate-400" data-i18n="change_num_sub">মোবাইল নম্বর আপডেট করুন</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
+                        </div>
+
+                        <form id="number-box" onsubmit="handleChangeNumber(event)" class="hidden pt-3 border-t border-slate-800 space-y-3">
+                            <input type="tel" id="new-phone-input" required placeholder="নতুন মোবাইল নম্বর লিখুন"
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:border-cyan-500 focus:outline-none">
+                            <button type="submit" class="w-full py-2.5 rounded-xl font-bold text-white btn-3d btn-3d-blue text-xs" data-i18n="btn_update_num">
+                                নম্বর আপডেট করুন
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- CHANGE PASSWORD -->
+                    <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between cursor-pointer" onclick="toggleSettingsBox('password-box')">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-shield-halved"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-white" data-i18n="change_pass_title">পাসওয়ার্ড পরিবর্তন (Change Password)</h3>
+                                    <p class="text-[11px] text-slate-400" data-i18n="change_pass_sub">নতুন পাসওয়ার্ড সেট করুন</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
+                        </div>
+
+                        <form id="password-box" onsubmit="handleChangePassword(event)" class="hidden pt-3 border-t border-slate-800 space-y-3">
+                            <input type="password" id="old-pass-input" required placeholder="বর্তমান পাসওয়ার্ড"
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:border-amber-500 focus:outline-none">
+                            <input type="password" id="new-pass-input" required placeholder="নতুন পাসওয়ার্ড"
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:border-amber-500 focus:outline-none">
+                            <button type="submit" class="w-full py-2.5 rounded-xl font-bold text-white btn-3d btn-3d-blue text-xs" data-i18n="btn_update_pass">
+                                পাসওয়ার্ড পরিবর্তন করুন
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- SUPPORT 24/7 BUTTON RIGHT ABOVE LOGOUT -->
+                    <a href="https://t.me/Novapay3d" target="_blank" rel="noopener noreferrer"
+                        class="w-full py-3.5 px-4 rounded-2xl btn-3d btn-3d-cyan text-white flex items-center justify-between transition group">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-headset"></i>
+                            </div>
+                            <div class="text-left">
+                                <p class="text-sm font-extrabold text-white" data-i18n="support_247_btn">সাপোর্ট 24/7</p>
+                                <p class="text-[11px] font-mono text-cyan-100 group-hover:underline">t.me/Novapay3d</p>
+                            </div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-black/25 text-[11px] font-extrabold flex items-center gap-1.5">
+                            <i class="fa-brands fa-telegram text-sm"></i> 24/7 <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                        </span>
+                    </a>
+
+                    <!-- LOGOUT AT THE VERY BOTTOM -->
+                    <button onclick="handleLogout()" class="w-full py-3.5 rounded-2xl font-bold text-white btn-3d btn-3d-rose text-sm flex items-center justify-center gap-2" data-i18n="btn_logout">
+                        <i class="fa-solid fa-right-from-bracket"></i> লগ আউট (Logout)
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <!-- BOTTOM NAVIGATION BAR -->
+        <nav id="bottom-nav" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[460px] bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 px-2 py-2 z-40">
+            <div class="grid grid-cols-5 gap-1 text-center">
+                <button onclick="switchUserTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-400 bg-indigo-500/15 transition">
+                    <i class="fa-solid fa-house text-base mb-0.5"></i>
+                    <span class="text-[10px] font-bold" data-i18n="nav_home">Home</span>
+                </button>
+                <button onclick="switchUserTab('requests')" id="nav-requests" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-money-bill-transfer text-base mb-0.5"></i>
+                    <span class="text-[10px] font-bold" data-i18n="nav_requests">রিকোয়েস্ট</span>
+                </button>
+                <button onclick="switchUserTab('gateways')" id="nav-gateways" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-wallet text-base mb-0.5"></i>
+                    <span class="text-[10px] font-bold" data-i18n="nav_gateways">গেটওয়ে</span>
+                </button>
+                <button onclick="switchUserTab('commission')" id="nav-commission" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-chart-pie text-base mb-0.5"></i>
+                    <span class="text-[10px] font-bold" data-i18n="nav_commission">কমিশন</span>
+                </button>
+                <button onclick="switchUserTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-gear text-base mb-0.5"></i>
+                    <span class="text-[10px] font-bold" data-i18n="nav_settings">সেটিং</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TOP UP BALANCE MODAL (BINANCE USDT BEP20 • MIN $100 • DYNAMIC RATE)   -->
+    <!-- ===================================================================== -->
+    <div id="topup-modal" class="hidden fixed inset-0 z-[90] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="card-3d rounded-3xl w-full max-w-md p-5 border-amber-500/30 space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                        <i class="fa-brands fa-bitcoin"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Binance ডিপোজিট (Top Up)</h3>
+                        <p id="topup-modal-rate-subtitle" class="text-[10px] text-amber-300 font-semibold">মিনিমাম $100 • রেট: $1 = ৳135 টাকা</p>
+                    </div>
+                </div>
+                <button onclick="closeTopUpModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- BINANCE BSC BEP20 USDT DEPOSIT -->
+            <div class="space-y-4">
+                <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] text-slate-400">Network</p>
+                            <p class="text-sm font-extrabold text-white">BSC <span class="text-xs font-normal text-slate-300">BNB Smart Chain (BEP20)</span></p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30">USDT BEP20</span>
+                    </div>
+
+                    <!-- QR Code Scanner Container with USDT Center Emblem -->
+                    <div class="bg-white p-3.5 rounded-2xl w-44 h-44 mx-auto relative flex items-center justify-center shadow-xl">
+                        <div id="bep20-qr-box" class="w-full h-full flex items-center justify-center"></div>
+                        <div class="absolute w-9 h-9 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center text-white font-black text-sm shadow">
+                            ₮
+                        </div>
+                    </div>
+
+                    <!-- BEP20 Wallet Address + Copy -->
+                    <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <p class="text-[10px] text-slate-400 mb-1">Binance Deposit Address (BEP20)</p>
+                        <div class="flex items-center justify-between gap-2">
+                            <code id="user-view-bep20-addr" class="text-[11px] text-cyan-300 font-mono break-all select-all">0x9911a69e98125f4ae4d2f16e70d53a92a1524b11</code>
+                            <button type="button" onclick="copyTextValue('user-view-bep20-addr')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold shrink-0">
+                                <i class="fa-regular fa-copy"></i> Copy
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <form onsubmit="submitTopUpRequest(event)" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">পরিমাণ ($) • Min $100</label>
+                            <input type="number" id="topup-bin-amount" required min="100" step="any" value="100" oninput="updateBdtPreview()"
+                                class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white font-bold focus:border-amber-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">TxID / Hash</label>
+                            <input type="text" id="topup-bin-trx" required placeholder="TxID দিন"
+                                class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:border-amber-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Live BDT Conversion Preview Box -->
+                    <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-between">
+                        <div>
+                            <p id="topup-rate-preview-label" class="text-[11px] text-emerald-200">কনভার্সন রেট: $1 = ৳135</p>
+                            <p class="text-[10px] text-slate-400">অ্যাপ্রুভ হলে মূল ব্যালেন্সে যোগ হবে</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-slate-300">মোট টাকা:</span>
+                            <p id="topup-bdt-preview" class="text-base font-extrabold text-emerald-400">৳ 13,500.00</p>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 rounded-xl font-bold text-slate-950 btn-3d btn-3d-amber text-xs">
+                        <i class="fa-solid fa-paper-plane mr-1"></i> Binance ডিপোজিট রিকোয়েস্ট পাঠান
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 2. SEPARATE MASTER ADMIN CONTROL PANEL (BUTTON-BASED DASHBOARD)       -->
+    <!-- ===================================================================== -->
+    <div id="admin-panel-container" class="hidden min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8">
+        <div class="max-w-5xl mx-auto space-y-6">
+            
+            <!-- Admin Header -->
+            <div class="card-3d rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-indigo-500/30">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl novapay-logo-3d flex items-center justify-center text-white text-xl font-black shadow-lg">
+                        N
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg md:text-xl font-extrabold text-white">Mastar Admin</h1>
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Master Control</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-0.5">নিচের বাটনগুলোতে চাপ দিয়ে সব তথ্য দেখুন এবং নিয়ন্ত্রণ করুন</p>
+                    </div>
+                </div>
+                <button onclick="exitAdminPanel()" class="btn-3d btn-3d-blue px-4 py-2.5 rounded-xl text-xs font-bold text-white self-start sm:self-auto">
+                    <i class="fa-solid fa-arrow-left mr-1.5"></i> ইউজার অ্যাপে ফিরে যান
+                </button>
+            </div>
+
+            <!-- Admin Quick Summary Counters -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                <div class="card-3d rounded-2xl p-4">
+                    <p class="text-xs text-slate-400">মোট ইউজার</p>
+                    <p class="text-2xl font-extrabold text-cyan-400 mt-1"><span id="admin-total-users">0</span> জন</p>
+                </div>
+                <div class="card-3d rounded-2xl p-4">
+                    <p class="text-xs text-slate-400">পেন্ডিং Top-Up</p>
+                    <p class="text-2xl font-extrabold text-amber-400 mt-1"><span id="admin-pending-reqs">0</span> টি</p>
+                </div>
+                <div class="card-3d rounded-2xl p-4">
+                    <p class="text-xs text-slate-400">পেন্ডিং KYC</p>
+                    <p class="text-2xl font-extrabold text-indigo-400 mt-1"><span id="admin-pending-kyc">0</span> টি</p>
+                </div>
+                <div class="card-3d rounded-2xl p-4">
+                    <p class="text-xs text-slate-400">অ্যাক্টিভ গেটওয়ে নম্বর</p>
+                    <p class="text-2xl font-extrabold text-emerald-400 mt-1"><span id="admin-total-gateways">0</span> টি</p>
+                </div>
+            </div>
+
+            <!-- =============================================================== -->
+            <!-- ADMIN INTERACTIVE DASHBOARD ACTION BUTTONS GRID                 -->
+            <!-- =============================================================== -->
+            <div class="card-3d rounded-3xl p-5 space-y-3 border-slate-800">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                    <i class="fa-solid fa-grid-2 text-cyan-400"></i> Mastar Admin কন্ট্রোল বাটন সমূহ (চাপ দিন)
+                </h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    <!-- 1. TopUp Button -->
+                    <button onclick="switchAdminSection('topup')" id="admin-btn-topup" class="admin-nav-btn btn-3d btn-3d-amber p-3.5 rounded-2xl flex flex-col items-center justify-center gap-1.5 text-center text-white ring-2 ring-white/60">
+                        <i class="fa-solid fa-coins text-xl"></i>
+                        <span class="text-xs font-extrabold">TopUp বাটন</span>
+                        <span id="badge-btn-topup" class="text-[10px] px-2 py-0.2 rounded-full bg-black/30 font-bold">0 Pending</span>
+                    </button>
+
+                    <!-- 2. User Phone & Password Button -->
+                    <button onclick="switchAdminSection('users')" id="admin-btn-users" class="admin-nav-btn btn-3d btn-3d-blue p-3.5 rounded-2xl flex flex-col items-center justify-center gap-1.5 text-center text-white opacity-85 hover:opacity-100">
+                        <i class="fa-solid fa-address-book text-xl"></i>
+                        <span class="text-xs font-extrabold">ইউজার নম্বর ও পাসওয়ার্ড</span>
+                        <span id="badge-btn-users" class="text-[10px] px-2 py-0.2 rounded-full bg-black/30 font-bold">0 Users</span>
+                    </button>
+
+                    <!-- 3. Active Gateway Numbers Button -->
+                    <button onclick="switchAdminSection('gateways')" id="admin-btn-gateways" class="admin-nav-btn btn-3d btn-3d-emerald p-3.5 rounded-2xl flex flex-col items-center justify-center gap-1.5 text-center text-white opacity-85 hover:opacity-100">
+                        <i class="fa-solid fa-mobile-screen-button text-xl"></i>
+                        <span class="text-xs font-extrabold">গেটওয়ে নম্বর সমূহ</span>
+                        <span id="badge-btn-gateways" class="text-[10px] px-2 py-0.2 rounded-full bg-black/30 font-bold">0 Active</span>
+                    </button>
+
+                    <!-- 4. KYC Button -->
+                    <button onclick="switchAdminSection('kyc')" id="admin-btn-kyc" class="admin-nav-btn btn-3d btn-3d-purple p-3.5 rounded-2xl flex flex-col items-center justify-center gap-1.5 text-center text-white opacity-85 hover:opacity-100">
+                        <i class="fa-solid fa-id-card text-xl"></i>
+                        <span class="text-xs font-extrabold">KYC বাটন</span>
+                        <span id="badge-btn-kyc" class="text-[10px] px-2 py-0.2 rounded-full bg-black/30 font-bold">0 Pending</span>
+                    </button>
+
+                    <!-- 5. Binance Address, Dollar Rate & Commission Rate Button -->
+                    <button onclick="switchAdminSection('binance')" id="admin-btn-binance" class="admin-nav-btn btn-3d btn-3d-cyan p-3.5 rounded-2xl flex flex-col items-center justify-center gap-1.5 text-center text-white opacity-85 hover:opacity-100">
+                        <i class="fa-brands fa-bitcoin text-xl"></i>
+                        <span class="text-xs font-extrabold">Binance রেট ও কমিশন</span>
+                        <span id="badge-btn-comm" class="text-[10px] px-2 py-0.2 rounded-full bg-black/30 font-bold">$1=৳135 • 2.5%</span>
+                    </button>
+
+                    <!-- 6. User Ban Button -->
+                    <button onclick="switchAdminSection('ban')" id="admin-btn-ban" class="admin-nav-btn btn-3d btn-3d-rose p-3.5 rounded-2xl flex flex-col items-center justify-center gap-1.5 text-center text-white opacity-85 hover:opacity-100">
+                        <i class="fa-solid fa-user-slash text-xl"></i>
+                        <span class="text-xs font-extrabold">ইউজার ব্যান বাটন</span>
+                        <span id="badge-btn-ban" class="text-[10px] px-2 py-0.2 rounded-full bg-black/30 font-bold">0 Banned</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- =============================================================== -->
+            <!-- DYNAMIC ADMIN SECTIONS (SHOWN ON BUTTON CLICK)                  -->
+            <!-- =============================================================== -->
+
+            <!-- SECTION A: TOPUP REQUESTS -->
+            <div id="admin-sec-topup" class="admin-section card-3d rounded-3xl p-5 space-y-4 border-amber-500/30">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h2 id="admin-topup-section-title" class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-coins text-amber-400"></i> Binance Top-Up রিকোয়েস্ট তালিকা ($1 = ৳135)
+                    </h2>
+                    <span class="text-xs text-slate-400">Approve করলে অটোমেটিক টাকা যোগ হবে</span>
+                </div>
+                <div id="admin-requests-list" class="space-y-3 max-h-[520px] overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- SECTION B: USER PHONE NUMBERS, PASSWORDS & MANUAL BALANCE/COMMISSION -->
+            <div id="admin-sec-users" class="admin-section hidden card-3d rounded-3xl p-5 space-y-4 border-blue-500/30">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-address-book text-cyan-400"></i> ইউজারদের নম্বর, পাসওয়ার্ড ও ব্যালেন্স কন্ট্রোল
+                    </h2>
+                    <span class="text-xs text-slate-400">সব রেজিস্টার্ড ইউজার</span>
+                </div>
+                <div id="admin-users-list" class="space-y-3 max-h-[550px] overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- SECTION C: USER ACTIVE GATEWAY NUMBERS + NUMBER COPY + DIRECT AMOUNT & TRX ID SUBMIT TO USER -->
+            <div id="admin-sec-gateways" class="admin-section hidden card-3d rounded-3xl p-5 space-y-4 border-emerald-500/30">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-mobile-screen-button text-emerald-400"></i> ইউজারদের অ্যাক্টিভ গেটওয়ে নম্বর, কপি ও রিকোয়েস্ট
+                    </h2>
+                    <span class="text-xs text-emerald-400">Amount ও TrxID সাবমিট করলে ইউজারের কাছে মেসেজ ও সফল লেনদেন যাবে</span>
+                </div>
+                <div id="admin-all-gateways-list" class="space-y-3 max-h-[560px] overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- SECTION D: KYC SUBMISSIONS -->
+            <div id="admin-sec-kyc" class="admin-section hidden card-3d rounded-3xl p-5 space-y-4 border-purple-500/30">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-id-card text-purple-400"></i> ইউজার KYC ভেরিফিকেশন তালিকা (রিয়েল টাইম)
+                    </h2>
+                </div>
+                <div id="admin-kyc-list" class="space-y-4 max-h-[550px] overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- SECTION E: BINANCE ADDRESS, DOLLAR RATE & COMMISSION RATE UPDATE -->
+            <div id="admin-sec-binance" class="admin-section hidden grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Binance BEP20 Address & Dollar Rate Update -->
+                <div class="card-3d rounded-3xl p-5 space-y-4 border-cyan-500/30">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
+                        <i class="fa-brands fa-bitcoin text-amber-400"></i> Binance এড্রেস ও ডলার রেট আপডেট
+                    </h3>
+                    <form onsubmit="adminSavePaymentSettings(event)" class="space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-cyan-400 mb-1">Binance BSC (BEP20) Wallet Address</label>
+                            <textarea id="admin-cfg-bep20" rows="2" required
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs font-mono text-cyan-300 focus:border-cyan-500 focus:outline-none"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-emerald-400 mb-1">Binance ডলার রেট ($1 = কত টাকা?)</label>
+                            <input type="number" step="0.01" min="1" id="admin-cfg-usd-rate" required
+                                class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm font-extrabold text-emerald-300 focus:border-emerald-500 focus:outline-none">
+                        </div>
+                        <button type="submit" class="w-full py-3 rounded-xl font-bold text-white btn-3d btn-3d-emerald text-xs">
+                            <i class="fa-solid fa-floppy-disk mr-1"></i> Binance এড্রেস ও ডলার রেট সেভ করুন
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Commission Rate Update & Admin Password Change -->
+                <div class="space-y-5">
+                    <div class="card-3d rounded-3xl p-5 space-y-3.5 border-amber-500/30">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
+                            <i class="fa-solid fa-percent text-amber-400"></i> কমিশন রেট আপডেট (%)
+                        </h3>
+                        <form onsubmit="adminUpdateCommissionRate(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">কমিশন পার্সেন্টেজ (%) লিখুন (ডিফল্ট 2.5%)</label>
+                                <input type="number" step="0.1" min="0" max="100" id="admin-cfg-comm-rate" required
+                                    class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm font-bold text-amber-300 focus:border-amber-500 focus:outline-none">
+                            </div>
+                            <button type="submit" class="w-full py-3 rounded-xl font-bold text-slate-950 btn-3d btn-3d-amber text-xs">
+                                <i class="fa-solid fa-check-circle mr-1"></i> কমিশন রেট আপডেট করুন
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="card-3d rounded-3xl p-5 space-y-3">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-lock text-rose-400"></i> অ্যাডমিন পাসওয়ার্ড পরিবর্তন
+                        </h3>
+                        <form onsubmit="adminUpdatePin(event)" class="flex gap-2">
+                            <input type="text" id="admin-new-pin" required placeholder="নতুন অ্যাডমিন পাসওয়ার্ড"
+                                class="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none">
+                            <button type="submit" class="btn-3d btn-3d-blue px-4 py-2 rounded-xl text-xs font-bold text-white">সেভ</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION F: USER BAN / UNBAN CONTROL -->
+            <div id="admin-sec-ban" class="admin-section hidden card-3d rounded-3xl p-5 space-y-4 border-rose-500/30">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-user-slash text-rose-400"></i> ইউজার ব্যান ও আনব্যান কন্ট্রোল
+                    </h2>
+                    <span class="text-xs text-slate-400">ব্যান করলে ইউজার লগইন করতে পারবে না</span>
+                </div>
+                <div id="admin-ban-users-list" class="space-y-3 max-h-[520px] overflow-y-auto pr-1"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT LOGIC • MULTI-LANGUAGE • REALTIME FIREBASE & LOCALSTORAGE -->
+    <!-- ===================================================================== -->
+    <script>
+        const STORAGE_KEY = "novapay_3d_system_v2";
+        const DEFAULT_ADMIN_PASSWORD = "Mraj24h@#$@#$";
+        const FIREBASE_DB_PATH = "novapay_3d_system_v2";
+
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBjovnkGtXcP3TSyK86fYWgtRi9xKiGNgM",
+            authDomain: "nova3d-c042e.firebaseapp.com",
+            databaseURL: "https://nova3d-c042e-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "nova3d-c042e",
+            storageBucket: "nova3d-c042e.firebasestorage.app",
+            messagingSenderId: "210523027158",
+            appId: "1:210523027158:web:6bf0426529a7a0661f7b77",
+            measurementId: "G-CF21MTZFY0"
+        };
+
+        const I18N = {
+            bn: {
+                app_tagline: "স্মার্ট 3D ই-ওয়ালেট ও এজেন্ট পেমেন্ট সিস্টেম",
+                tab_login: "লগইন (Login)",
+                tab_register: "রেজিস্টার (Register)",
+                label_phone: "মোবাইল নম্বর",
+                label_password: "পাসওয়ার্ড",
+                forgot_password: "পাসওয়ার্ড ভুলে গেছেন",
+                btn_login_submit: "NovaPay-তে প্রবেশ করুন",
+                login_hint: "অ্যাকাউন্ট না থাকলে উপরে রেজিস্টার ট্যাবে গিয়ে নতুন অ্যাকাউন্ট খুলুন।",
+                label_fullname: "আপনার পূর্ণ নাম",
+                label_phone_11: "মোবাইল নম্বর (১১ ডিজিট)",
+                label_confirm_pass: "কনফার্ম পাসওয়ার্ড",
+                btn_register_submit: "রেজিস্ট্রেশন সম্পন্ন করুন",
+                main_balance_label: "মূল ব্যালেন্স (Main Balance)",
+                total_commission_short: "মোট কমিশন",
+                active_gateway_short: "একটিভ গেটওয়ে",
+                today_success_tx_short: "সফল লেনদেন",
+                btn_topup_binance: "Top Up ব্যালেন্স (Binance USDT)",
+                approved_20_sites: "অনুমোদিত ২০টি সাইট",
+                live_feed_title: "লাইভ লেনদেন (Live Feed)",
+                live_feed_badge: "প্রতি মিনিটে আপডেট",
+                tx_history_title: "লেনদেন ও রিকোয়েস্ট হিস্ট্রি",
+                tx_live_status: "সফল লেনদেন আপডেট",
+                no_tx_history: "আপনার কোন লেনদেন হিস্ট্রি নেই",
+                gw_add_title: "পেমেন্ট গেটওয়ে যোগ করুন",
+                gw_add_desc: "নগদ, বিকাশ, রকেট বা উপায়—যত খুশি তত নম্বর যোগ করুন। নম্বর এড করার আগে নাম্বারটি ভালো করে যাচাই করে নিন, ভুল নাম্বার অ্যাড করলে কোম্পানি কোনো ভাবে দায়ী থাকবে না।",
+                gw_provider_label: "গেটওয়ে মাধ্যম",
+                gw_type_label: "অ্যাকাউন্ট ধরন",
+                gw_number_label: "ওয়ালেট নম্বর",
+                gw_add_btn: "গেটওয়ে যুক্ত করুন",
+                gw_active_list_title: "আপনার অ্যাক্টিভ গেটওয়ে সমূহ",
+                comm_dashboard_title: "মোট কমিশন ড্যাশবোর্ড",
+                comm_rate_label: "কমিশন রেট",
+                comm_rate_note_prefix: "প্রতিটি সফল লেনদেনে",
+                comm_rate_note_suffix: "হারে কমিশন যোগ হয়।",
+                comm_ledger_title: "প্রতিদিনের কমিশন খাতা (হিস্ট্রি)",
+                comm_daily_badge: "দৈনিক হিসাব",
+                settings_title: "অ্যাকাউন্ট সেটিংস",
+                language_option_title: "ভাষা নির্বাচন (Language)",
+                language_option_sub: "বাংলা, English অথবা 中文 পরিবর্তন করুন",
+                kyc_verify_title: "KYC ভেরিফিকেশন",
+                kyc_verify_sub: "এনআইডি কার্ড দিয়ে অ্যাকাউন্ট ভেরিফাই করুন",
+                kyc_nid_name_label: "১. এনআইডি কার্ড অনুযায়ী পূর্ণ নাম",
+                kyc_nid_num_label: "২. এনআইডি (NID) কার্ড নাম্বার",
+                kyc_front_label: "৩. এনআইডি সামনের অংশ",
+                kyc_back_label: "৪. এনআইডি পিছনের অংশ",
+                upload_front: "সামনের ছবি দিন",
+                upload_back: "পিছনের ছবি দিন",
+                kyc_submit_btn: "৫. KYC তথ্য সাবমিট করুন",
+                change_num_title: "নম্বর পরিবর্তন (Change Number)",
+                change_num_sub: "মোবাইল নম্বর আপডেট করুন",
+                btn_update_num: "নম্বর আপডেট করুন",
+                change_pass_title: "পাসওয়ার্ড পরিবর্তন (Change Password)",
+                change_pass_sub: "নতুন পাসওয়ার্ড সেট করুন",
+                btn_update_pass: "পাসওয়ার্ড পরিবর্তন করুন",
+                btn_logout: "লগ আউট (Logout)",
+                support_247_label: "সাপোর্ট 24/7 টেলিগ্রাম আইডি",
+                support_247_btn: "সাপোর্ট 24/7",
+                nav_home: "Home",
+                nav_requests: "রিকোয়েস্ট",
+                nav_gateways: "গেটওয়ে",
+                nav_commission: "কমিশন",
+                nav_settings: "সেটিং",
+                inbox_title: "ইনবক্স (Inbox)",
+                inbox_sub: "ব্যালেন্স, লেনদেন ও KYC আপডেট",
+                mark_all_read: "সব পড়া হয়েছে"
+            },
+            en: {
+                app_tagline: "Smart 3D E-Wallet & Agent Payment System",
+                tab_login: "Login",
+                tab_register: "Register",
+                label_phone: "Mobile Number",
+                label_password: "Password",
+                forgot_password: "Forgot Password",
+                btn_login_submit: "Enter NovaPay",
+                login_hint: "New here? Switch to the Register tab above to create an account.",
+                label_fullname: "Full Name",
+                label_phone_11: "Mobile Number (11 Digits)",
+                label_confirm_pass: "Confirm Password",
+                btn_register_submit: "Complete Registration",
+                main_balance_label: "Main Balance",
+                total_commission_short: "Total Commission",
+                active_gateway_short: "Active Gateway",
+                today_success_tx_short: "Success Tx",
+                btn_topup_binance: "Top Up Balance (Binance USDT)",
+                approved_20_sites: "Approved 20 Sites",
+                live_feed_title: "Live Transactions",
+                live_feed_badge: "Updates every min",
+                tx_history_title: "Transaction & Request History",
+                tx_live_status: "Successful Tx",
+                no_tx_history: "You have no transaction history yet",
+                gw_add_title: "Add Payment Gateway",
+                gw_add_desc: "Add bKash, Nagad, Rocket, or Upay numbers. Added numbers appear Active in Master Admin and disappear when deleted.",
+                gw_provider_label: "Gateway Provider",
+                gw_type_label: "Account Type",
+                gw_number_label: "Wallet Number",
+                gw_add_btn: "Add Gateway",
+                gw_active_list_title: "Your Active Gateways",
+                comm_dashboard_title: "Total Commission Dashboard",
+                comm_rate_label: "Commission Rate",
+                comm_rate_note_prefix: "Commission earned on every successful transaction at",
+                comm_rate_note_suffix: "rate.",
+                comm_ledger_title: "Daily Commission Ledger",
+                comm_daily_badge: "Daily Record",
+                settings_title: "Account Settings",
+                language_option_title: "Language Selection",
+                language_option_sub: "Switch between Bangla, English, or 中文",
+                kyc_verify_title: "KYC Verification",
+                kyc_verify_sub: "Verify your account with NID card",
+                kyc_nid_name_label: "1. Full Name as on NID",
+                kyc_nid_num_label: "2. NID Card Number",
+                kyc_front_label: "3. NID Front Side",
+                kyc_back_label: "4. NID Back Side",
+                upload_front: "Upload Front",
+                upload_back: "Upload Back",
+                kyc_submit_btn: "5. Submit KYC Info",
+                change_num_title: "Change Number",
+                change_num_sub: "Update mobile number",
+                btn_update_num: "Update Number",
+                change_pass_title: "Change Password",
+                change_pass_sub: "Set a new password",
+                btn_update_pass: "Change Password",
+                btn_logout: "Logout",
+                support_247_label: "Support 24/7 Telegram ID",
+                support_247_btn: "Support 24/7",
+                nav_home: "Home",
+                nav_requests: "Requests",
+                nav_gateways: "Gateways",
+                nav_commission: "Commission",
+                nav_settings: "Settings",
+                inbox_title: "Inbox",
+                inbox_sub: "Balance, Tx & KYC Updates",
+                mark_all_read: "Mark All Read"
+            },
+            zh: {
+                app_tagline: "智能 3D 电子钱包与代理支付系统",
+                tab_login: "登录 (Login)",
+                tab_register: "注册 (Register)",
+                label_phone: "手机号码",
+                label_password: "密码",
+                forgot_password: "忘记密码",
+                btn_login_submit: "进入 NovaPay",
+                login_hint: "还没有账号？请点击上方注册标签创建新账号。",
+                label_fullname: "您的全名",
+                label_phone_11: "手机号码 (11位)",
+                label_confirm_pass: "确认密码",
+                btn_register_submit: "完成注册",
+                main_balance_label: "主余额 (Main Balance)",
+                total_commission_short: "总佣金",
+                active_gateway_short: "活跃通道",
+                today_success_tx_short: "成功交易",
+                btn_topup_binance: "充值余额 (Binance USDT)",
+                approved_20_sites: "已批准 20 个平台",
+                live_feed_title: "实时交易 (Live Feed)",
+                live_feed_badge: "每分钟更新",
+                tx_history_title: "交易与请求记录",
+                tx_live_status: "交易成功",
+                no_tx_history: "暂无任何交易记录",
+                gw_add_title: "添加支付通道",
+                gw_add_desc: "添加 bKash、Nagad、Rocket 或 Upay 号码。添加后会在后台显示为活跃，删除后自动移除。",
+                gw_provider_label: "支付通道",
+                gw_type_label: "账户类型",
+                gw_number_label: "钱包号码",
+                gw_add_btn: "添加通道",
+                gw_active_list_title: "您的活跃通道列表",
+                comm_dashboard_title: "总佣金面板",
+                comm_rate_label: "佣金费率",
+                comm_rate_note_prefix: "每笔成功交易按",
+                comm_rate_note_suffix: "费率计算佣金。",
+                comm_ledger_title: "每日佣金账本",
+                comm_daily_badge: "每日统计",
+                settings_title: "账户设置",
+                language_option_title: "语言选择 (Language)",
+                language_option_sub: "切换 孟加拉语、英语 或 中文",
+                kyc_verify_title: "KYC 实名认证",
+                kyc_verify_sub: "使用身份证件完成账户认证",
+                kyc_nid_name_label: "1. 证件上的完整姓名",
+                kyc_nid_num_label: "2. 身份证件号码",
+                kyc_front_label: "3. 证件正面照片",
+                kyc_back_label: "4. 证件反面照片",
+                upload_front: "上传正面",
+                upload_back: "上传反面",
+                kyc_submit_btn: "5. 提交 KYC 资料",
+                change_num_title: "修改号码",
+                change_num_sub: "更新绑定手机号",
+                btn_update_num: "更新号码",
+                change_pass_title: "修改密码",
+                change_pass_sub: "设置新密码",
+                btn_update_pass: "修改密码",
+                btn_logout: "退出登录 (Logout)",
+                support_247_label: "24/7 客服 Telegram 账号",
+                support_247_btn: "24/7 客服支持",
+                nav_home: "首页",
+                nav_requests: "请求",
+                nav_gateways: "通道",
+                nav_commission: "佣金",
+                nav_settings: "设置",
+                inbox_title: "收件箱 (Inbox)",
+                inbox_sub: "余额、交易与 KYC 通知",
+                mark_all_read: "全部已读"
+            }
+        };
+
+        let fbDb = null;
+        let isFirebaseConfigured = false;
+        let isApplyingRemoteSync = false;
+        let currentAdminSection = "topup";
+
+        function getTodayDateKey() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getYesterdayDateKey() {
+            const d = new Date();
+            d.setDate(d.getDate() - 1);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function formatBanglaDateLabel(dateKey) {
+            const today = getTodayDateKey();
+            const yesterday = getYesterdayDateKey();
+            if (dateKey === today) return "আজকের কমিশন";
+            if (dateKey === yesterday) return "কালকের কমিশন";
+            const parts = dateKey.split("-");
+            if (parts.length === 3) {
+                return `তারিখ: ${parts[2]}/${parts[1]}/${parts[0]} এর কমিশন`;
+            }
+            return `${dateKey} এর কমিশন`;
+        }
+
+        function getUsdToBdtRate() {
+            const r = Number(db.usdToBdtRate);
+            return (!isNaN(r) && r > 0) ? r : 135;
+        }
+
+        function setAppLanguage(langCode) {
+            if (!I18N[langCode]) langCode = "bn";
+            db.language = langCode;
+            saveDB();
+            applyLanguageTranslations();
+            showToast(
+                langCode === "bn" ? "ভাষা বাংলায় পরিবর্তন করা হয়েছে" :
+                langCode === "en" ? "Language switched to English" :
+                "语言已切换为中文",
+                "success"
+            );
+        }
+
+        function applyLanguageTranslations() {
+            const lang = db.language || "en";
+            const dict = I18N[lang] || I18N.bn;
+            document.documentElement.lang = lang;
+
+            document.querySelectorAll("[data-i18n]").forEach(el => {
+                const key = el.getAttribute("data-i18n");
+                if (dict[key]) {
+                    const icon = el.querySelector("i");
+                    if (icon) {
+                        el.innerHTML = `<i class="${icon.className}"></i> ${dict[key]}`;
+                    } else {
+                        el.textContent = dict[key];
+                    }
+                }
+            });
+
+            ["bn", "en", "zh"].forEach(code => {
+                const btn = document.getElementById(`lang-btn-${code}`);
+                if (!btn) return;
+                if (code === lang) {
+                    btn.className = "py-2 px-2 rounded-xl text-xs font-extrabold border transition bg-indigo-600 text-white border-indigo-400/50";
+                } else {
+                    btn.className = "py-2 px-2 rounded-xl text-xs font-extrabold border transition bg-slate-900 text-slate-300 border-slate-700 hover:text-white";
+                }
+            });
+        }
+
+        function initFirebaseSync() {
+            try {
+                const hasValidConfig =
+                    FIREBASE_CONFIG &&
+                    FIREBASE_CONFIG.databaseURL &&
+                    !FIREBASE_CONFIG.databaseURL.includes("YOUR_PROJECT_ID") &&
+                    !FIREBASE_CONFIG.apiKey.includes("YOUR_FIREBASE_API_KEY");
+
+                if (!hasValidConfig || typeof firebase === "undefined") {
+                    isFirebaseConfigured = false;
+                    return;
+                }
+
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(FIREBASE_CONFIG);
+                }
+
+                fbDb = firebase.database().ref(FIREBASE_DB_PATH);
+                isFirebaseConfigured = true;
+
+                fbDb.once("value").then((snapshot) => {
+                    const cloudVal = snapshot.val();
+                    if (!cloudVal) {
+                        pushToFirebase(db);
+                    }
+                }).catch((err) => {
+                    console.warn("Firebase initial read fallback:", err);
+                });
+
+                fbDb.on("value", (snapshot) => {
+                    const remoteData = snapshot.val();
+                    if (!remoteData) {
+                        if (db.users.length > 0 || db.requests.length > 0) {
+                            pushToFirebase(db);
+                        }
+                        return;
+                    }
+
+                    const normalized = normalizeDBData(remoteData);
+                    const localSessionPhone = db.currentUserPhone || localStorage.getItem(STORAGE_KEY + "_session_phone") || null;
+                    const localLang = db.language || localStorage.getItem(STORAGE_KEY + "_lang") || "en";
+
+                    // Preserve any local user/request if remote snapshot has fewer items temporarily
+                    const mergedUsersMap = new Map();
+                    normalized.users.forEach(u => mergedUsersMap.set(u.phone, u));
+                    (db.users || []).forEach(localU => {
+                        if (!mergedUsersMap.has(localU.phone)) {
+                            mergedUsersMap.set(localU.phone, localU);
+                        } else {
+                            const remU = mergedUsersMap.get(localU.phone);
+                            // Keep higher balance/commission or richer kycData if remote hasn't caught up
+                            if ((Number(localU.balance) || 0) > (Number(remU.balance) || 0) && !remU._balanceSynced) {
+                                remU.balance = localU.balance;
+                            }
+                            if (!remU.kycData && localU.kycData) {
+                                remU.kycData = localU.kycData;
+                                remU.kycStatus = localU.kycStatus;
+                            }
+                            if ((!remU.gateways || remU.gateways.length === 0) && Array.isArray(localU.gateways) && localU.gateways.length > 0) {
+                                remU.gateways = localU.gateways;
+                            }
+                            if ((!remU.inbox || remU.inbox.length === 0) && Array.isArray(localU.inbox) && localU.inbox.length > 0) {
+                                remU.inbox = localU.inbox;
+                            }
+                        }
+                    });
+
+                    const mergedReqMap = new Map();
+                    normalized.requests.forEach(r => mergedReqMap.set(r.id, r));
+                    (db.requests || []).forEach(localR => {
+                        if (!mergedReqMap.has(localR.id)) {
+                            mergedReqMap.set(localR.id, localR);
+                        }
+                    });
+
+                    isApplyingRemoteSync = true;
+                    db = {
+                        ...normalized,
+                        users: Array.from(mergedUsersMap.values()),
+                        requests: Array.from(mergedReqMap.values()).sort((a, b) => (b.id || 0) - (a.id || 0)),
+                        currentUserPhone: localSessionPhone,
+                        language: localLang
+                    };
+                    try {
+                        const s = JSON.stringify(db);
+                        localStorage.setItem(STORAGE_KEY, s);
+                        localStorage.setItem(BACKUP_STORAGE_KEY, s);
+                    } catch (e) {}
+                    isApplyingRemoteSync = false;
+
+                    applyLanguageTranslations();
+                    const adminVisible = !document.getElementById("admin-panel-container").classList.contains("hidden");
+                    if (adminVisible) {
+                        renderAdminPanel();
+                    } else {
+                        checkSessionAndRender();
+                    }
+                });
+            } catch (err) {
+                console.warn("Firebase init error:", err);
+                isFirebaseConfigured = false;
+            }
+        }
+
+        function normalizeDBData(raw) {
+            const parsed = raw || {};
+            const usersArr = Array.isArray(parsed.users)
+                ? parsed.users
+                : (parsed.users && typeof parsed.users === "object" ? Object.values(parsed.users) : []);
+            const requestsArr = Array.isArray(parsed.requests)
+                ? parsed.requests
+                : (parsed.requests && typeof parsed.requests === "object" ? Object.values(parsed.requests) : []);
+
+            const globalCommRate = parsed.globalCommissionRate !== undefined
+                ? Number(parsed.globalCommissionRate)
+                : 2.5;
+
+            const usdRate = parsed.usdToBdtRate !== undefined && Number(parsed.usdToBdtRate) > 0
+                ? Number(parsed.usdToBdtRate)
+                : 135;
+
+            const cleanedUsers = usersArr.filter(Boolean).map(u => {
+                const commHistoryRaw = Array.isArray(u.commissionHistory)
+                    ? u.commissionHistory
+                    : (u.commissionHistory && typeof u.commissionHistory === "object" ? Object.values(u.commissionHistory) : []);
+
+                return {
+                    ...u,
+                    balance: Number(u.balance) || 0,
+                    commission: Number(u.commission) || 0,
+                    commissionRate: Number(u.commissionRate) || globalCommRate,
+                    commissionHistory: commHistoryRaw.filter(Boolean),
+                    gateways: Array.isArray(u.gateways)
+                        ? u.gateways
+                        : (u.gateways && typeof u.gateways === "object" ? Object.values(u.gateways) : []),
+                    inbox: Array.isArray(u.inbox)
+                        ? u.inbox
+                        : (u.inbox && typeof u.inbox === "object" ? Object.values(u.inbox) : []),
+                    kycStatus: u.kycStatus || "Unverified",
+                    kycData: u.kycData || null,
+                    banned: Boolean(u.banned)
+                };
+            });
+
+            const cleanedRequests = requestsArr.filter(Boolean).map(r => ({
+                ...r,
+                amount: Number(r.amount) || 0,
+                usdAmount: Number(r.usdAmount) || 0,
+                unit: r.unit || "৳",
+                status: r.status || "Pending",
+                dateKey: r.dateKey || getTodayDateKey()
+            })).sort((a, b) => (b.id || 0) - (a.id || 0));
+
+            return {
+                adminPin: parsed.adminPin || DEFAULT_ADMIN_PASSWORD,
+                globalCommissionRate: globalCommRate,
+                usdToBdtRate: usdRate,
+                language: parsed.language || "en",
+                currentUserPhone: parsed.currentUserPhone || null,
+                paymentSettings: {
+                    ...defaultDB.paymentSettings,
+                    ...(parsed.paymentSettings || {})
+                },
+                users: cleanedUsers,
+                requests: cleanedRequests
+            };
+        }
+
+        function pushToFirebase(currentDb) {
+            if (!isFirebaseConfigured || !fbDb || isApplyingRemoteSync) return;
+            try {
+                const payload = {
+                    adminPin: currentDb.adminPin || DEFAULT_ADMIN_PASSWORD,
+                    globalCommissionRate: Number(currentDb.globalCommissionRate) || 2.5,
+                    usdToBdtRate: Number(currentDb.usdToBdtRate) || 135,
+                    paymentSettings: currentDb.paymentSettings || defaultDB.paymentSettings,
+                    users: Array.isArray(currentDb.users) ? currentDb.users : [],
+                    requests: Array.isArray(currentDb.requests) ? currentDb.requests : [],
+                    updatedAt: Date.now()
+                };
+                fbDb.set(payload).catch((err) => {
+                    console.warn("Firebase write error:", err);
+                });
+            } catch (e) {
+                console.warn("Firebase push error:", e);
+            }
+        }
+
+        const PLATFORMS_20 = [
+            { name: "MCW", color: "from-amber-500 to-orange-600", icon: "fa-crown" },
+            { name: "Bangla Bet", color: "from-emerald-500 to-teal-700", icon: "fa-trophy" },
+            { name: "Khelo Ghor", color: "from-blue-500 to-indigo-700", icon: "fa-gamepad" },
+            { name: "Mega Casino", color: "from-purple-500 to-pink-600", icon: "fa-gem" },
+            { name: "CrikBD", color: "from-cyan-500 to-blue-600", icon: "fa-baseball-bat-ball" },
+            { name: "JeetBuzz", color: "from-yellow-500 to-amber-600", icon: "fa-bolt" },
+            { name: "Baji Live", color: "from-green-500 to-emerald-700", icon: "fa-fire" },
+            { name: "Six6s", color: "from-rose-500 to-red-700", icon: "fa-6" },
+            { name: "MarvelBet", color: "from-red-600 to-rose-800", icon: "fa-shield" },
+            { name: "Krikya", color: "from-orange-500 to-red-600", icon: "fa-star" },
+            { name: "Nagad88", color: "from-amber-600 to-red-600", icon: "fa-coins" },
+            { name: "Babu88", color: "from-sky-500 to-indigo-600", icon: "fa-dice" },
+            { name: "Crickex", color: "from-lime-500 to-green-700", icon: "fa-trophy" },
+            { name: "DarazPlay", color: "from-orange-500 to-amber-700", icon: "fa-play" },
+            { name: "Jaya9", color: "from-fuchsia-500 to-purple-700", icon: "fa-diamond" },
+            { name: "MostPlay", color: "from-teal-500 to-cyan-700", icon: "fa-rocket" },
+            { name: "BetVisa", color: "from-yellow-400 to-orange-600", icon: "fa-credit-card" },
+            { name: "Glory Casino", color: "from-violet-500 to-indigo-800", icon: "fa-chess-queen" },
+            { name: "1xBet", color: "from-blue-600 to-cyan-600", icon: "fa-1" },
+            { name: "Melbet", color: "from-amber-400 to-yellow-600", icon: "fa-medal" }
+        ];
+
+        const defaultDB = {
+            adminPin: DEFAULT_ADMIN_PASSWORD,
+            globalCommissionRate: 2.5,
+            usdToBdtRate: 135,
+            language: "en",
+            currentUserPhone: null,
+            paymentSettings: {
+                bep20Address: "0x9911a69e98125f4ae4d2f16e70d53a92a1524b11"
+            },
+            users: [],
+            requests: []
+        };
+
+        let db = loadDB();
+        let liveDemoFeed = [];
+
+        function loadDB() {
+            try {
+                let raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    raw = localStorage.getItem(BACKUP_STORAGE_KEY);
+                }
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    const normalized = normalizeDBData(parsed);
+                    const sessionPhone = parsed.currentUserPhone || localStorage.getItem(STORAGE_KEY + "_session_phone") || null;
+                    const lang = parsed.language || localStorage.getItem(STORAGE_KEY + "_lang") || "en";
+                    return {
+                        ...normalized,
+                        currentUserPhone: sessionPhone,
+                        language: lang
+                    };
+                }
+            } catch (e) {
+                try {
+                    const backupRaw = localStorage.getItem(BACKUP_STORAGE_KEY);
+                    if (backupRaw) {
+                        const parsed = JSON.parse(backupRaw);
+                        const normalized = normalizeDBData(parsed);
+                        const sessionPhone = parsed.currentUserPhone || localStorage.getItem(STORAGE_KEY + "_session_phone") || null;
+                        const lang = parsed.language || localStorage.getItem(STORAGE_KEY + "_lang") || "en";
+                        return { ...normalized, currentUserPhone: sessionPhone, language: lang };
+                    }
+                } catch (e2) {}
+                console.error("Storage load error", e);
+            }
+            return JSON.parse(JSON.stringify(defaultDB));
+        }
+
+        const BACKUP_STORAGE_KEY = STORAGE_KEY + "_permanent_backup";
+
+        function saveDB() {
+            try {
+                const serialized = JSON.stringify(db);
+                localStorage.setItem(STORAGE_KEY, serialized);
+                localStorage.setItem(BACKUP_STORAGE_KEY, serialized);
+                if (db.currentUserPhone) {
+                    localStorage.setItem(STORAGE_KEY + "_session_phone", db.currentUserPhone);
+                } else {
+                    localStorage.removeItem(STORAGE_KEY + "_session_phone");
+                }
+                if (db.language) {
+                    localStorage.setItem(STORAGE_KEY + "_lang", db.language);
+                }
+            } catch (e) {
+                console.error("Storage save error", e);
+            }
+            pushToFirebase(db);
+        }
+
+        function getCurrentUser() {
+            if (!db.currentUserPhone) return null;
+            return db.users.find(u => u.phone === db.currentUserPhone) || null;
+        }
+
+        function formatAmountPlain(num) {
+            const n = Number(num) || 0;
+            return Number.isInteger(n) ? n.toLocaleString("en-US") : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function recordDailyCommission(user, addedCommAmount) {
+            if (!user || addedCommAmount <= 0) return;
+            if (!Array.isArray(user.commissionHistory)) user.commissionHistory = [];
+            const todayKey = getTodayDateKey();
+            const existing = user.commissionHistory.find(item => item.date === todayKey);
+            if (existing) {
+                existing.amount = (Number(existing.amount) || 0) + addedCommAmount;
+            } else {
+                user.commissionHistory.unshift({
+                    date: todayKey,
+                    amount: addedCommAmount
+                });
+            }
+        }
+
+        function sendInboxMessage(user, title, body, category = "balance") {
+            if (!user) return;
+            if (!Array.isArray(user.inbox)) user.inbox = [];
+            user.inbox.unshift({
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                title,
+                body,
+                category,
+                unread: true,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+        }
+
+        function openInboxModal() {
+            const user = getCurrentUser();
+            if (!user) return;
+            renderInboxModal(user);
+            document.getElementById("inbox-modal").classList.remove("hidden");
+        }
+
+        function closeInboxModal() {
+            document.getElementById("inbox-modal").classList.add("hidden");
+        }
+
+        function markInboxItemRead(msgId) {
+            const user = getCurrentUser();
+            if (!user || !Array.isArray(user.inbox)) return;
+            const item = user.inbox.find(m => m.id === msgId);
+            if (item) {
+                item.unread = false;
+                saveDB();
+                renderInboxModal(user);
+                syncUserUI();
+            }
+        }
+
+        function markAllInboxRead() {
+            const user = getCurrentUser();
+            if (!user || !Array.isArray(user.inbox)) return;
+            user.inbox.forEach(m => m.unread = false);
+            saveDB();
+            renderInboxModal(user);
+            syncUserUI();
+        }
+
+        function renderInboxModal(user) {
+            const listEl = document.getElementById("inbox-messages-list");
+            const messages = Array.isArray(user.inbox) ? user.inbox : [];
+
+            if (messages.length === 0) {
+                listEl.innerHTML = `
+                    <div class="p-6 text-center rounded-2xl bg-slate-950/70 border border-slate-800 text-xs text-slate-400">
+                        আপনার ইনবক্সে কোনো মেসেজ নেই।
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = messages.map(msg => {
+                const isKyc = msg.category === "kyc";
+                const isTx = msg.category === "tx";
+                return `
+                    <div onclick="markInboxItemRead(${msg.id})" class="cursor-pointer p-3.5 rounded-2xl border transition ${msg.unread ? 'bg-indigo-950/45 border-cyan-500/40' : 'bg-slate-950/75 border-slate-800'}">
+                        <div class="flex items-start justify-between gap-2 mb-1">
+                            <div class="flex items-center gap-1.5">
+                                <i class="fa-solid ${isKyc ? 'fa-id-badge text-emerald-400' : isTx ? 'fa-circle-check text-emerald-400' : 'fa-coins text-amber-400'} text-xs"></i>
+                                <span class="text-xs font-bold text-white">${msg.title}</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${msg.unread ? '<span class="w-2 h-2 rounded-full bg-rose-500"></span>' : ''}
+                                <span class="text-[10px] text-slate-400">${msg.time || ''}</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-200 leading-relaxed">${msg.body}</p>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            const styles = {
+                success: "bg-emerald-950/95 border-emerald-500 text-emerald-200",
+                error: "bg-rose-950/95 border-rose-500 text-rose-200",
+                info: "bg-indigo-950/95 border-indigo-500 text-indigo-200"
+            };
+            const icons = {
+                success: "fa-circle-check text-emerald-400",
+                error: "fa-circle-exclamation text-rose-400",
+                info: "fa-circle-info text-indigo-400"
+            };
+            toast.className = `px-4 py-3 rounded-2xl border backdrop-blur-md shadow-2xl flex items-center gap-2.5 text-xs font-semibold transition-all duration-300 ${styles[type]}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-base"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transform = "translateY(-10px)";
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function copyRawString(text) {
+            const tempInput = document.createElement("textarea");
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+            showToast("নম্বর কপি করা হয়েছে: " + text, "success");
+        }
+
+        function copyTextValue(elementId) {
+            const text = document.getElementById(elementId).textContent.trim();
+            copyRawString(text);
+        }
+
+        // =====================================================================
+        // DISCRETE ADMIN MODAL & DASHBOARD SECTION SWITCHER
+        // =====================================================================
+        function openAdminPinModal() {
+            document.getElementById("admin-pin-input").value = "";
+            document.getElementById("admin-pin-modal").classList.remove("hidden");
+        }
+
+        function closeAdminPinModal() {
+            document.getElementById("admin-pin-modal").classList.add("hidden");
+        }
+
+        function verifyAdminPin(e) {
+            e.preventDefault();
+            const pin = document.getElementById("admin-pin-input").value;
+            const activeAdminPassword = db.adminPin || DEFAULT_ADMIN_PASSWORD;
+            if (pin === activeAdminPassword || pin === DEFAULT_ADMIN_PASSWORD) {
+                if (pin === DEFAULT_ADMIN_PASSWORD && db.adminPin !== DEFAULT_ADMIN_PASSWORD) {
+                    db.adminPin = DEFAULT_ADMIN_PASSWORD;
+                    saveDB();
+                }
+                closeAdminPinModal();
+                document.getElementById("user-app-container").classList.add("hidden");
+                document.getElementById("admin-panel-container").classList.remove("hidden");
+                switchAdminSection(currentAdminSection);
+                renderAdminPanel();
+                showToast("Mastar Admin ড্যাশবোর্ডে স্বাগতম!", "success");
+            } else {
+                showToast("ভুল Mastar Admin পাসওয়ার্ড!", "error");
+            }
+        }
+
+        function exitAdminPanel() {
+            document.getElementById("admin-panel-container").classList.add("hidden");
+            document.getElementById("user-app-container").classList.remove("hidden");
+            checkSessionAndRender();
+        }
+
+        function switchAdminSection(sectionName) {
+            currentAdminSection = sectionName;
+            const sections = ["topup", "users", "gateways", "kyc", "binance", "ban"];
+            sections.forEach(sec => {
+                const secEl = document.getElementById(`admin-sec-${sec}`);
+                const btnEl = document.getElementById(`admin-btn-${sec}`);
+                if (sec === sectionName) {
+                    secEl.classList.remove("hidden");
+                    btnEl.classList.remove("opacity-85");
+                    btnEl.classList.add("ring-2", "ring-white/70", "scale-[1.02]");
+                } else {
+                    secEl.classList.add("hidden");
+                    btnEl.classList.add("opacity-85");
+                    btnEl.classList.remove("ring-2", "ring-white/70", "scale-[1.02]");
+                }
+            });
+        }
+
+        // =====================================================================
+        // AUTHENTICATION (STRICT LOGIN + CONFIRM PASSWORD REGISTRATION)
+        // =====================================================================
+        function toggleAuthTab(tab) {
+            const loginForm = document.getElementById("login-form");
+            const regForm = document.getElementById("register-form");
+            const btnLogin = document.getElementById("tab-login-btn");
+            const btnReg = document.getElementById("tab-register-btn");
+
+            if (tab === "login") {
+                loginForm.classList.remove("hidden");
+                regForm.classList.add("hidden");
+                btnLogin.className = "py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white shadow-lg transition";
+                btnReg.className = "py-2.5 rounded-xl text-sm font-bold text-slate-400 hover:text-white transition";
+            } else {
+                loginForm.classList.add("hidden");
+                regForm.classList.remove("hidden");
+                btnReg.className = "py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white shadow-lg transition";
+                btnLogin.className = "py-2.5 rounded-xl text-sm font-bold text-slate-400 hover:text-white transition";
+            }
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById("reg-name").value.trim();
+            const phone = document.getElementById("reg-phone").value.trim();
+            const pass = document.getElementById("reg-pass").value;
+            const confirmPass = document.getElementById("reg-confirm-pass").value;
+
+            if (phone.length < 11) {
+                showToast("সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন", "error");
+                return;
+            }
+            if (db.users.some(u => u.phone === phone)) {
+                showToast("এই নম্বর দিয়ে ইতিমধ্যে রেজিস্টার্ড করা আছে!", "error");
+                return;
+            }
+            if (pass !== confirmPass) {
+                showToast("পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মিলছে না!", "error");
+                return;
+            }
+
+            const newUser = {
+                name,
+                phone,
+                password: pass,
+                balance: 0,
+                commission: 0,
+                commissionRate: Number(db.globalCommissionRate) || 2.5,
+                commissionHistory: [],
+                gateways: [],
+                inbox: [],
+                kycStatus: "Unverified",
+                kycData: null,
+                banned: false
+            };
+
+            db.users.push(newUser);
+            db.currentUserPhone = phone;
+            saveDB();
+
+            e.target.reset();
+            checkSessionAndRender();
+            showToast("NovaPay অ্যাকাউন্ট তৈরি এবং লগইন সফল হয়েছে!", "success");
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const phone = document.getElementById("login-phone").value.trim();
+            const pass = document.getElementById("login-pass").value;
+
+            const foundUser = db.users.find(u => u.phone === phone && u.password === pass);
+            if (!foundUser) {
+                showToast("ভুল মোবাইল নম্বর অথবা পাসওয়ার্ড!", "error");
+                return;
+            }
+            if (foundUser.banned) {
+                showToast("আপনার অ্যাকাউন্টটি অ্যাডমিন কর্তৃক ব্যান (Suspended) করা হয়েছে!", "error");
+                return;
+            }
+
+            if (!Array.isArray(foundUser.inbox)) foundUser.inbox = [];
+            if (!Array.isArray(foundUser.commissionHistory)) foundUser.commissionHistory = [];
+            db.currentUserPhone = foundUser.phone;
+            saveDB();
+            checkSessionAndRender();
+            showToast("স্বাগতম, " + foundUser.name, "success");
+        }
+
+        function handleLogout() {
+            db.currentUserPhone = null;
+            saveDB();
+            checkSessionAndRender();
+            showToast("আপনি সফলভাবে লগ আউট করেছেন", "info");
+        }
+
+        function checkSessionAndRender() {
+            applyLanguageTranslations();
+            const user = getCurrentUser();
+            if (user && !user.banned) {
+                document.getElementById("auth-screen").classList.add("hidden");
+                document.getElementById("main-app-view").classList.remove("hidden");
+                document.getElementById("bottom-nav").classList.remove("hidden");
+                syncUserUI();
+            } else {
+                if (user && user.banned) {
+                    db.currentUserPhone = null;
+                    saveDB();
+                }
+                document.getElementById("main-app-view").classList.add("hidden");
+                document.getElementById("bottom-nav").classList.add("hidden");
+                document.getElementById("auth-screen").classList.remove("hidden");
+            }
+        }
+
+        // =====================================================================
+        // USER DASHBOARD & NAVIGATION
+        // =====================================================================
+        function switchUserTab(tabName) {
+            const tabs = ["home", "requests", "gateways", "commission", "settings"];
+            tabs.forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add("hidden");
+                document.getElementById(`nav-${t}`).className = "nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition";
+            });
+            document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+            document.getElementById(`nav-${tabName}`).className = "nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-400 bg-indigo-500/15 transition";
+        }
+
+        // =====================================================================
+        // TOP UP BALANCE MODAL (BINANCE USDT BEP20 • MIN $100 • DYNAMIC RATE)
+        // =====================================================================
+        function updateBdtPreview() {
+            const rate = getUsdToBdtRate();
+            const usdVal = parseFloat(document.getElementById("topup-bin-amount").value) || 0;
+            const bdtTotal = usdVal * rate;
+            document.getElementById("topup-bdt-preview").textContent = "৳ " + bdtTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function openTopUpModal() {
+            const rate = getUsdToBdtRate();
+            document.getElementById("user-view-bep20-addr").textContent = db.paymentSettings.bep20Address;
+            document.getElementById("topup-modal-rate-subtitle").textContent = `মিনিমাম $100 • রেট: $1 = ৳${rate} টাকা`;
+            document.getElementById("topup-rate-preview-label").textContent = `কনভার্সন রেট: $1 = ৳${rate}`;
+            document.getElementById("topup-bin-amount").value = 100;
+            updateBdtPreview();
+
+            const qrContainer = document.getElementById("bep20-qr-box");
+            qrContainer.innerHTML = "";
+            new QRCode(qrContainer, {
+                text: db.paymentSettings.bep20Address,
+                width: 145,
+                height: 145,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            document.getElementById("topup-modal").classList.remove("hidden");
+        }
+
+        function closeTopUpModal() {
+            document.getElementById("topup-modal").classList.add("hidden");
+        }
+
+        function submitTopUpRequest(e) {
+            e.preventDefault();
+            const user = getCurrentUser();
+            if (!user) return;
+
+            const rate = getUsdToBdtRate();
+            const usdAmount = parseFloat(document.getElementById("topup-bin-amount").value);
+            if (isNaN(usdAmount) || usdAmount < 100) {
+                showToast("Binance-এ মিনিমাম 100 ডলার ($100) ডিপোজিট করতে হবে!", "error");
+                return;
+            }
+
+            const bdtConvertedAmount = usdAmount * rate;
+            const trxId = document.getElementById("topup-bin-trx").value.trim();
+
+            db.requests.unshift({
+                id: Date.now(),
+                userPhone: user.phone,
+                userName: user.name,
+                category: "TopUp",
+                type: "Top-Up",
+                methodOrPlatform: `Binance USDT ($${usdAmount} × ৳${rate})`,
+                gamingId: "-",
+                gatewayOrSender: `BEP20 Network • $${usdAmount} USD`,
+                usdAmount: usdAmount,
+                amount: bdtConvertedAmount,
+                unit: "৳",
+                trxId: trxId,
+                status: "Pending",
+                dateKey: getTodayDateKey(),
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+
+            saveDB();
+            e.target.reset();
+            closeTopUpModal();
+            syncUserUI();
+            showToast(`$${usdAmount} (৳${bdtConvertedAmount.toLocaleString()}) Top-Up রিকোয়েস্ট পাঠানো হয়েছে!`, "success");
+        }
+
+        // =====================================================================
+        // 20 PLATFORMS SLIDER & LIVE MASKED DEMO TRANSACTIONS
+        // =====================================================================
+        function initPlatformsSlider() {
+            const track = document.getElementById("platforms-marquee-track");
+            if (!track) return;
+
+            const loopItems = [...PLATFORMS_20, ...PLATFORMS_20];
+            track.innerHTML = loopItems.map(p => `
+                <button type="button" onclick="openTopUpModal()" 
+                    class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-slate-700/80 shadow-md transition shrink-0">
+                    <div class="w-7 h-7 rounded-lg bg-gradient-to-br ${p.color} flex items-center justify-center text-white text-xs shadow">
+                        <i class="fa-solid ${p.icon}"></i>
+                    </div>
+                    <span class="text-xs font-bold text-white whitespace-nowrap">${p.name}</span>
+                </button>
+            `).join("");
+        }
+
+        function maskGamingId(id) {
+            if (!id || id.length < 4) return "Us***99";
+            return `${id.slice(0, 2)}***${id.slice(-2)}`;
+        }
+
+        function generateDemoTransaction() {
+            const prefixes = ["Pl", "Mc", "Kh", "Ba", "Cr", "Je", "Na", "Ro", "Ki", "St", "Pr", "Go"];
+            const rawId = `${prefixes[Math.floor(Math.random() * prefixes.length)]}${Math.floor(1000 + Math.random() * 9000)}`;
+            const maskedId = maskGamingId(rawId);
+            const platform = PLATFORMS_20[Math.floor(Math.random() * PLATFORMS_20.length)].name;
+            const gateways = ["bKash", "Nagad", "Rocket", "Upay"];
+            const gateway = gateways[Math.floor(Math.random() * gateways.length)];
+            const isDeposit = Math.random() > 0.42;
+            const amounts = [500, 1000, 1500, 2000, 3000, 5000, 10000, 20000];
+            const amount = amounts[Math.floor(Math.random() * amounts.length)];
+
+            liveDemoFeed.unshift({
+                type: isDeposit ? "Deposit" : "Withdraw",
+                maskedId,
+                platform,
+                gateway,
+                amount,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+            if (liveDemoFeed.length > 15) liveDemoFeed.pop();
+
+            const container = document.getElementById("live-feed-list");
+            if (!container) return;
+            container.innerHTML = liveDemoFeed.map((item, idx) => {
+                const isDep = item.type === "Deposit";
+                return `
+                    <div class="${idx === 0 ? 'tx-item-new' : ''} flex items-center justify-between p-2.5 rounded-2xl bg-slate-950/75 border border-slate-800/90">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl ${isDep ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'} border flex items-center justify-center text-xs">
+                                <i class="fa-solid ${isDep ? 'fa-arrow-down' : 'fa-arrow-up'}"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-bold text-white font-mono">${item.maskedId}</span>
+                                    <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-cyan-300">${item.platform}</span>
+                                </div>
+                                <p class="text-[10px] text-slate-400">${item.gateway} • ${item.time}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs font-extrabold ${isDep ? 'text-emerald-400' : 'text-amber-400'}">
+                                ${isDep ? '+' : '-'} ৳${item.amount.toLocaleString()}
+                            </p>
+                            <span class="text-[9px] uppercase font-bold ${isDep ? 'text-emerald-500' : 'text-indigo-400'}">${item.type}</span>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // =====================================================================
+        // GATEWAYS MANAGEMENT (ADD & DELETE WITH ADMIN SYNC)
+        // =====================================================================
+        function addUserGateway(e) {
+            e.preventDefault();
+            const user = getCurrentUser();
+            if (!user) return;
+
+            const provider = document.getElementById("gw-provider").value;
+            const type = document.getElementById("gw-type").value;
+            const number = document.getElementById("gw-number").value.trim();
+
+            if (number.length < 11) {
+                showToast("সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন", "error");
+                return;
+            }
+
+            user.gateways.unshift({
+                id: Date.now(),
+                provider,
+                type,
+                number,
+                status: "Active"
+            });
+
+            saveDB();
+            document.getElementById("gw-number").value = "";
+            syncUserUI();
+            showToast(`${provider} নম্বর যুক্ত হয়েছে এবং অ্যাডমিন প্যানেলে Active আছে!`, "success");
+        }
+
+        function deleteUserGateway(gatewayId) {
+            const user = getCurrentUser();
+            if (!user || !Array.isArray(user.gateways)) return;
+
+            user.gateways = user.gateways.filter(gw => gw.id !== gatewayId);
+            saveDB();
+            syncUserUI();
+            showToast("গেটওয়ে নম্বরটি ডিলিট করা হয়েছে!", "info");
+        }
+
+        // =====================================================================
+        // SETTINGS & KYC (REALTIME CROSS-DEVICE SYNC)
+        // =====================================================================
+        function toggleSettingsBox(id) {
+            document.getElementById(id).classList.toggle("hidden");
+        }
+
+        let kycFrontBase64 = "";
+        let kycBackBase64 = "";
+
+        function compressImageToDataUrl(file, maxWidth = 720, quality = 0.68, callback) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement("canvas");
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxWidth) {
+                        h = Math.round((h * maxWidth) / w);
+                        w = maxWidth;
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext("2d");
+                    ctx.drawImage(img, 0, 0, w, h);
+                    callback(canvas.toDataURL("image/jpeg", quality));
+                };
+                img.onerror = function() {
+                    callback(e.target.result);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function previewKYCImage(event, side) {
+            const file = event.target.files[0];
+            if (!file) return;
+            compressImageToDataUrl(file, 720, 0.65, function(compressedUrl) {
+                if (side === "front") {
+                    kycFrontBase64 = compressedUrl;
+                    document.getElementById("preview-nid-front").src = kycFrontBase64;
+                    document.getElementById("preview-nid-front").classList.remove("hidden");
+                    document.getElementById("placeholder-nid-front").classList.add("hidden");
+                } else {
+                    kycBackBase64 = compressedUrl;
+                    document.getElementById("preview-nid-back").src = kycBackBase64;
+                    document.getElementById("preview-nid-back").classList.remove("hidden");
+                    document.getElementById("placeholder-nid-back").classList.add("hidden");
+                }
+            });
+        }
+
+        function submitKYC(e) {
+            e.preventDefault();
+            const user = getCurrentUser();
+            if (!user) return;
+
+            const nidName = document.getElementById("kyc-nid-name").value.trim();
+            const nidNumber = document.getElementById("kyc-nid-number").value.trim();
+
+            if (!kycFrontBase64 || !kycBackBase64) {
+                showToast("এনআইডি কার্ডের সামনের এবং পিছনের ছবি দিন", "error");
+                return;
+            }
+
+            user.kycStatus = "Pending";
+            user.kycData = {
+                nidName,
+                nidNumber,
+                frontImg: kycFrontBase64,
+                backImg: kycBackBase64,
+                submittedAt: new Date().toLocaleString()
+            };
+
+            saveDB();
+            syncUserUI();
+            showToast("KYC ডকুমেন্ট রিয়েল টাইমে অ্যাডমিন প্যানেলে পাঠানো হয়েছে!", "success");
+        }
+
+        function handleChangeNumber(e) {
+            e.preventDefault();
+            const user = getCurrentUser();
+            if (!user) return;
+
+            const newPhone = document.getElementById("new-phone-input").value.trim();
+            if (newPhone.length < 11) {
+                showToast("সঠিক ১১ ডিজিটের নম্বর দিন", "error");
+                return;
+            }
+            if (db.users.some(u => u.phone === newPhone && u.phone !== user.phone)) {
+                showToast("এই নম্বরটি ইতিমধ্যে ব্যবহৃত হচ্ছে!", "error");
+                return;
+            }
+
+            db.requests.forEach(r => {
+                if (r.userPhone === user.phone) r.userPhone = newPhone;
+            });
+
+            user.phone = newPhone;
+            db.currentUserPhone = newPhone;
+            saveDB();
+
+            document.getElementById("new-phone-input").value = "";
+            syncUserUI();
+            showToast("মোবাইল নম্বর সফলভাবে আপডেট হয়েছে!", "success");
+        }
+
+        function handleChangePassword(e) {
+            e.preventDefault();
+            const user = getCurrentUser();
+            if (!user) return;
+
+            const oldPass = document.getElementById("old-pass-input").value;
+            const newPass = document.getElementById("new-pass-input").value;
+            if (oldPass !== user.password) {
+                showToast("বর্তমান পাসওয়ার্ড সঠিক নয়!", "error");
+                return;
+            }
+            user.password = newPass;
+            saveDB();
+            e.target.reset();
+            showToast("পাসওয়ার্ড পরিবর্তন সফল হয়েছে!", "success");
+        }
+
+        // =====================================================================
+        // SYNC USER UI
+        // =====================================================================
+        function syncUserUI() {
+            const user = getCurrentUser();
+            if (!user) return;
+
+            if (!Array.isArray(user.inbox)) user.inbox = [];
+            if (!Array.isArray(user.commissionHistory)) user.commissionHistory = [];
+
+            const activeRate = Number(db.globalCommissionRate) || Number(user.commissionRate) || 2.5;
+            const todayKey = getTodayDateKey();
+            const yesterdayKey = getYesterdayDateKey();
+
+            const todaySuccessTxCount = db.requests.filter(r =>
+                r.userPhone === user.phone &&
+                r.status === "Approved" &&
+                (r.dateKey || todayKey) === todayKey
+            ).length;
+
+            document.getElementById("header-user-info").textContent = `${user.name} • ${user.phone}`;
+            document.getElementById("display-balance").textContent = user.balance.toLocaleString("en-US", { minimumFractionDigits: 2 });
+            document.getElementById("display-commission").textContent = user.commission.toLocaleString("en-US", { minimumFractionDigits: 2 });
+            document.getElementById("comm-total-display").textContent = user.commission.toLocaleString("en-US", { minimumFractionDigits: 2 });
+            document.getElementById("comm-rate-display").textContent = activeRate;
+            document.getElementById("comm-rate-sub").textContent = activeRate + "%";
+            document.getElementById("display-active-gateways").textContent = user.gateways.length;
+            document.getElementById("display-today-success-tx").textContent = todaySuccessTxCount;
+            document.getElementById("gw-count-badge").textContent = `${user.gateways.length} Active`;
+
+            // Render Notebook Style Daily Commission History
+            const commListEl = document.getElementById("commission-history-list");
+            const historyMap = {};
+            user.commissionHistory.forEach(item => {
+                historyMap[item.date] = Number(item.amount) || 0;
+            });
+            if (historyMap[todayKey] === undefined) historyMap[todayKey] = 0;
+            if (historyMap[yesterdayKey] === undefined) historyMap[yesterdayKey] = 0;
+
+            const sortedDates = Object.keys(historyMap).sort((a, b) => b.localeCompare(a));
+
+            commListEl.innerHTML = sortedDates.map((dKey, idx) => {
+                const label = formatBanglaDateLabel(dKey);
+                const val = historyMap[dKey];
+                const isToday = dKey === todayKey;
+                return `
+                    <div class="flex items-center justify-between py-2 border-b border-dashed border-slate-700/70">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-mono text-slate-500">${idx + 1}.</span>
+                            <span class="font-bold ${isToday ? 'text-cyan-300' : 'text-slate-200'}">${label}</span>
+                        </div>
+                        <span class="font-extrabold font-mono ${val > 0 ? 'text-emerald-400' : 'text-slate-400'}">
+                            ৳ ${val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                    </div>
+                `;
+            }).join("");
+
+            // Inbox Unread Badge
+            const unreadCount = user.inbox.filter(m => m.unread).length;
+            const inboxBadge = document.getElementById("inbox-unread-badge");
+            if (unreadCount > 0) {
+                inboxBadge.textContent = unreadCount;
+                inboxBadge.classList.remove("hidden");
+            } else {
+                inboxBadge.classList.add("hidden");
+            }
+
+            // KYC Badge
+            const kycBadge = document.getElementById("header-kyc-badge");
+            const settingsKyc = document.getElementById("settings-kyc-status");
+            kycBadge.textContent = user.kycStatus;
+            settingsKyc.textContent = `KYC: ${user.kycStatus}`;
+            if (user.kycStatus === "Verified") {
+                kycBadge.className = "text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold";
+            } else if (user.kycStatus === "Rejected") {
+                kycBadge.className = "text-[9px] px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold";
+            } else {
+                kycBadge.className = "text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold";
+            }
+
+            // Render Gateways with Small Delete Button
+            const gwList = document.getElementById("gateways-list");
+            if (user.gateways.length === 0) {
+                gwList.innerHTML = `<div class="p-6 text-center rounded-2xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400">কোনো গেটওয়ে নম্বর এড করা নেই। উপরে ফর্ম থেকে নম্বর যোগ করুন।</div>`;
+            } else {
+                const providerColors = {
+                    bKash: "from-pink-600 to-rose-700",
+                    Nagad: "from-orange-500 to-red-600",
+                    Rocket: "from-purple-600 to-indigo-700",
+                    Upay: "from-amber-500 to-yellow-600"
+                };
+                gwList.innerHTML = user.gateways.map(gw => `
+                    <div class="card-3d rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${providerColors[gw.provider] || 'from-blue-600 to-indigo-700'} flex items-center justify-center text-white font-extrabold text-xs shadow">
+                                ${gw.provider.slice(0, 2).toUpperCase()}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h4 class="text-sm font-bold text-white">${gw.provider}</h4>
+                                    <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${gw.type}</span>
+                                </div>
+                                <p class="text-xs font-mono text-cyan-300 mt-0.5">${gw.number}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Active
+                            </span>
+                            <button type="button" onclick="deleteUserGateway(${gw.id})" title="ডিলিট করুন" class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/40 text-[10px] font-bold transition flex items-center gap-1">
+                                <i class="fa-solid fa-trash-can"></i> ডিলিট
+                            </button>
+                        </div>
+                    </div>
+                `).join("");
+            }
+
+            // Render User Transaction & Admin Request History
+            const myRequests = db.requests.filter(r => r.userPhone === user.phone);
+            const reqHistoryEl = document.getElementById("user-requests-history");
+            if (myRequests.length === 0) {
+                reqHistoryEl.innerHTML = `<div class="p-6 text-center rounded-2xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400">আপনার কোন লেনদেন হিস্ট্রি নেই</div>`;
+            } else {
+                reqHistoryEl.innerHTML = myRequests.map(req => {
+                    const isSuccessTx = req.status === "Approved" || req.category === "AdminTx";
+                    const statusLabel = isSuccessTx
+                        ? "সফল লেনদেন"
+                        : req.status === "Rejected"
+                        ? "রিজেক্ট"
+                        : "Pending";
+                    const statusBadge = isSuccessTx
+                        ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
+                        : req.status === "Rejected"
+                        ? "bg-rose-500/20 text-rose-400 border-rose-500/40"
+                        : "bg-amber-500/20 text-amber-300 border-amber-500/40";
+                    const unit = req.unit || "৳";
+                    return `
+                        <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center justify-between text-xs">
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-bold text-emerald-400">${req.type}</span>
+                                    <span class="text-slate-300">• ${req.methodOrPlatform}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-0.5">${req.gatewayOrSender} • TrxID: <span class="font-mono text-cyan-300">${req.trxId}</span> • ${req.time || ''}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold ${req.category === 'AdminTx' ? 'text-rose-400' : 'text-white'}">${req.category === 'AdminTx' ? '-' : ''}${unit}${req.amount.toLocaleString()}</p>
+                                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusBadge}">${statusLabel}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+        }
+
+        // =====================================================================
+        // MASTER ADMIN PANEL RENDER & BUTTON DASHBOARD ACTIONS
+        // =====================================================================
+        function renderAdminPanel() {
+            const activeCommRate = Number(db.globalCommissionRate) || 2.5;
+            const usdRate = getUsdToBdtRate();
+
+            document.getElementById("admin-cfg-bep20").value = db.paymentSettings.bep20Address;
+            document.getElementById("admin-cfg-usd-rate").value = usdRate;
+            document.getElementById("admin-cfg-comm-rate").value = activeCommRate;
+            document.getElementById("admin-topup-section-title").innerHTML =
+                `<i class="fa-solid fa-coins text-amber-400"></i> Binance Top-Up রিকোয়েস্ট তালিকা ($1 = ৳${usdRate})`;
+
+            const pendingReqsCount = db.requests.filter(r => r.status === "Pending").length;
+            const pendingKycCount = db.users.filter(u => u.kycStatus === "Pending").length;
+            const bannedUsersCount = db.users.filter(u => u.banned).length;
+
+            let allActiveGateways = [];
+            db.users.forEach(u => {
+                if (Array.isArray(u.gateways)) {
+                    u.gateways.forEach(gw => {
+                        allActiveGateways.push({
+                            userName: u.name,
+                            userPhone: u.phone,
+                            ...gw
+                        });
+                    });
+                }
+            });
+
+            // Top Summary Counters
+            document.getElementById("admin-total-users").textContent = db.users.length;
+            document.getElementById("admin-pending-reqs").textContent = pendingReqsCount;
+            document.getElementById("admin-pending-kyc").textContent = pendingKycCount;
+            document.getElementById("admin-total-gateways").textContent = allActiveGateways.length;
+
+            // Button Badges
+            document.getElementById("badge-btn-topup").textContent = `${pendingReqsCount} Pending`;
+            document.getElementById("badge-btn-users").textContent = `${db.users.length} Users`;
+            document.getElementById("badge-btn-gateways").textContent = `${allActiveGateways.length} Active`;
+            document.getElementById("badge-btn-kyc").textContent = `${pendingKycCount} Pending`;
+            document.getElementById("badge-btn-comm").textContent = `$1=৳${usdRate} • ${activeCommRate}%`;
+            document.getElementById("badge-btn-ban").textContent = `${bannedUsersCount} Banned`;
+
+            // 1. Render Top-Up Requests
+            const reqListEl = document.getElementById("admin-requests-list");
+            const topupReqs = db.requests.filter(r => r.category !== "AdminTx");
+            if (topupReqs.length === 0) {
+                reqListEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">এখনো কোনো Top-Up রিকোয়েস্ট আসেনি।</p>`;
+            } else {
+                reqListEl.innerHTML = topupReqs.map(req => {
+                    const unit = req.unit || "৳";
+                    return `
+                        <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded text-xs font-bold bg-amber-500/20 text-amber-300">
+                                        ${req.type}
+                                    </span>
+                                    <span class="text-sm font-bold text-white">${req.methodOrPlatform}</span>
+                                    <span class="text-xs text-cyan-300">(${req.userName} - ${req.userPhone})</span>
+                                </div>
+                                <p class="text-xs text-slate-300">${req.gatewayOrSender} • TrxID: <span class="font-mono text-amber-300">${req.trxId}</span></p>
+                                <p class="text-sm font-extrabold text-emerald-400">মূল ব্যালেন্সে যোগ হবে: ${unit}${req.amount.toLocaleString()}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${req.status === "Pending" ? `
+                                    <button onclick="adminDecideRequest(${req.id}, 'Approved')" class="btn-3d btn-3d-emerald px-3.5 py-2 rounded-xl text-xs font-bold text-white">
+                                        <i class="fa-solid fa-check mr-1"></i> Approve
+                                    </button>
+                                    <button onclick="adminDecideRequest(${req.id}, 'Rejected')" class="btn-3d btn-3d-rose px-3.5 py-2 rounded-xl text-xs font-bold text-white">
+                                        <i class="fa-solid fa-xmark mr-1"></i> Reject
+                                    </button>
+                                ` : `
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold border ${req.status === 'Approved' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' : 'bg-rose-500/20 text-rose-400 border-rose-500/40'}">
+                                        ${req.status}
+                                    </span>
+                                `}
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            // 2. Render User Numbers, Passwords & Balance/Commission Update
+            const usersListEl = document.getElementById("admin-users-list");
+            if (db.users.length === 0) {
+                usersListEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">কোনো ইউজার রেজিস্ট্রেশন করেনি।</p>`;
+            } else {
+                usersListEl.innerHTML = db.users.map((u, index) => `
+                    <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h4 class="text-sm font-bold text-white">${u.name}</h4>
+                                    <span class="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-xs font-mono text-cyan-300">
+                                        <i class="fa-solid fa-phone mr-1"></i>${u.phone}
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-xs font-mono text-amber-300">
+                                        <i class="fa-solid fa-key mr-1"></i>পাসওয়ার্ড: ${u.password}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-300">
+                                    মূল ব্যালেন্স: <span class="font-bold text-emerald-400">৳${u.balance.toLocaleString()}</span> • 
+                                    মোট কমিশন: <span class="font-bold text-amber-400">৳${u.commission.toLocaleString()}</span> • 
+                                    গেটওয়ে: <span class="text-cyan-300">${u.gateways.length} টি</span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-800">
+                            <input type="number" id="admin-bal-input-${index}" placeholder="নতুন মূল ব্যালেন্স (৳)"
+                                class="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none">
+                            <input type="number" id="admin-comm-input-${index}" placeholder="কমিশন যোগ করুন (৳)"
+                                class="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none">
+                            <button onclick="adminUpdateUserWallet('${u.phone}', ${index})" class="btn-3d btn-3d-blue py-2 px-3 rounded-xl text-xs font-bold text-white">
+                                ব্যালেন্স ও কমিশন আপডেট
+                            </button>
+                        </div>
+                    </div>
+                `).join("");
+            }
+
+            // 3. Render All Active Gateway Numbers + Copy Option + Small Request Box (Amount & TRX ID)
+            const allGwListEl = document.getElementById("admin-all-gateways-list");
+            if (allActiveGateways.length === 0) {
+                allGwListEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">কোনো ইউজার এখনো অ্যাক্টিভ গেটওয়ে নম্বর এড করেনি।</p>`;
+            } else {
+                allGwListEl.innerHTML = allActiveGateways.map((item, gwIdx) => `
+                    <div class="p-4 rounded-2xl bg-slate-900/90 border border-emerald-500/25 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-bold text-xs">
+                                    ${item.provider.slice(0, 2).toUpperCase()}
+                                </div>
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-sm font-bold text-white">${item.provider} (${item.type})</span>
+                                        <span class="text-xs font-mono font-bold text-cyan-300 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">${item.number}</span>
+                                        <button type="button" onclick="copyRawString('${item.number}')" class="px-2 py-0.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600 text-cyan-200 hover:text-white border border-indigo-500/40 text-[10px] font-bold transition">
+                                            <i class="fa-regular fa-copy"></i> কপি
+                                        </button>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">ইউজার: <span class="text-white font-semibold">${item.userName}</span> (${item.userPhone})</p>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Active
+                            </span>
+                        </div>
+
+                        <!-- Small Compact Box: Submit Amount & TRX ID to User -->
+                        <div class="pt-2.5 border-t border-slate-800/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            <input type="number" step="any" min="1" id="gw-req-amt-${gwIdx}" placeholder="আমাউন্ট (যেমন: 1300)"
+                                class="sm:w-36 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-bold focus:border-emerald-500 focus:outline-none">
+                            <input type="text" id="gw-req-trx-${gwIdx}" placeholder="TRX ID বসান"
+                                class="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-cyan-200 font-mono focus:border-emerald-500 focus:outline-none">
+                            <button type="button" onclick="adminSendGatewayTxToUser('${item.userPhone}', '${item.provider}', '${item.number}', ${gwIdx})"
+                                class="btn-3d btn-3d-emerald px-3.5 py-1.5 rounded-xl text-xs font-bold text-white shrink-0">
+                                <i class="fa-solid fa-paper-plane mr-1"></i> পাঠান
+                            </button>
+                        </div>
+                    </div>
+                `).join("");
+            }
+
+            // 4. Render KYC Submissions (Live from Firebase & LocalStorage)
+            const kycListEl = document.getElementById("admin-kyc-list");
+            const kycUsers = db.users.filter(u => u.kycData !== null);
+            if (kycUsers.length === 0) {
+                kycListEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-4">কোনো KYC ডকুমেন্ট জমা হয়নি।</p>`;
+            } else {
+                kycListEl.innerHTML = kycUsers.map(u => `
+                    <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-bold text-white">${u.kycData.nidName} <span class="text-xs text-slate-400">(${u.phone})</span></p>
+                                <p class="text-xs font-mono text-cyan-300">NID: ${u.kycData.nidNumber}</p>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.kycStatus === 'Verified' ? 'bg-emerald-500/20 text-emerald-400' : u.kycStatus === 'Rejected' ? 'bg-rose-500/20 text-rose-400' : 'bg-amber-500/20 text-amber-300'}">
+                                ${u.kycStatus}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <img src="${u.kycData.frontImg}" class="w-full h-32 object-cover rounded-xl border border-slate-700" alt="NID Front">
+                            <img src="${u.kycData.backImg}" class="w-full h-32 object-cover rounded-xl border border-slate-700" alt="NID Back">
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="adminDecideKYC('${u.phone}', 'Verified')" class="btn-3d btn-3d-emerald px-4 py-2 rounded-xl text-xs font-bold text-white">Approve KYC</button>
+                            <button onclick="adminDecideKYC('${u.phone}', 'Rejected')" class="btn-3d btn-3d-rose px-4 py-2 rounded-xl text-xs font-bold text-white">Reject KYC</button>
+                        </div>
+                    </div>
+                `).join("");
+            }
+
+            // 5. Render User Ban / Unban List
+            const banListEl = document.getElementById("admin-ban-users-list");
+            if (db.users.length === 0) {
+                banListEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">কোনো ইউজার নেই।</p>`;
+            } else {
+                banListEl.innerHTML = db.users.map(u => `
+                    <div class="p-4 rounded-2xl bg-slate-900/90 border ${u.banned ? 'border-rose-500/50' : 'border-slate-800'} flex items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h4 class="text-sm font-bold text-white">${u.name}</h4>
+                                <span class="text-xs font-mono text-cyan-300">${u.phone}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.banned ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'}">
+                                    ${u.banned ? 'Banned' : 'Active'}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1">ব্যালেন্স: ৳${u.balance.toLocaleString()}</p>
+                        </div>
+                        <button onclick="adminToggleBanUser('${u.phone}')" class="btn-3d ${u.banned ? 'btn-3d-emerald' : 'btn-3d-rose'} px-4 py-2 rounded-xl text-xs font-bold text-white">
+                            <i class="fa-solid ${u.banned ? 'fa-user-check' : 'fa-user-slash'} mr-1"></i>
+                            ${u.banned ? 'Unban User' : 'Ban User'}
+                        </button>
+                    </div>
+                `).join("");
+            }
+        }
+
+        function adminSendGatewayTxToUser(userPhone, provider, gwNumber, gwIdx) {
+            const amtEl = document.getElementById(`gw-req-amt-${gwIdx}`);
+            const trxEl = document.getElementById(`gw-req-trx-${gwIdx}`);
+            const amount = parseFloat(amtEl.value);
+            const trxId = trxEl.value.trim();
+
+            if (isNaN(amount) || amount <= 0) {
+                showToast("সঠিক আমাউন্ট লিখুন", "error");
+                return;
+            }
+            if (!trxId) {
+                showToast("TRX ID লিখুন", "error");
+                return;
+            }
+
+            const user = db.users.find(u => u.phone === userPhone);
+            if (!user) return;
+
+            const currentBal = Number(user.balance) || 0;
+            user.balance = currentBal - amount;
+            user._balanceSynced = true;
+
+            const todayKey = getTodayDateKey();
+            const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const formattedAmt = formatAmountPlain(amount);
+            const formattedRemBal = formatAmountPlain(user.balance);
+
+            db.requests.unshift({
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                userPhone: user.phone,
+                userName: user.name,
+                category: "AdminTx",
+                type: "সফল লেনদেন (মাইনাস)",
+                methodOrPlatform: `${provider} (${gwNumber})`,
+                gamingId: "-",
+                gatewayOrSender: `${provider} • ${gwNumber}`,
+                usdAmount: 0,
+                amount: amount,
+                unit: "৳",
+                trxId: trxId,
+                status: "Approved",
+                dateKey: todayKey,
+                time: nowTime
+            });
+
+            sendInboxMessage(
+                user,
+                "সফল লেনদেন ও ব্যালেন্স কাটা হয়েছে",
+                `Dear ${user.name}, সফল লেনদেন সম্পন্ন হয়েছে! মূল ব্যালেন্স থেকে ${formattedAmt} টাকা কাটা হয়েছে। মাধ্যম: ${provider} (${gwNumber}), TrxID: ${trxId}. বর্তমান ব্যালেন্স: ${formattedRemBal} টাকা।`,
+                "tx"
+            );
+
+            amtEl.value = "";
+            trxEl.value = "";
+
+            saveDB();
+            renderAdminPanel();
+            showToast(`${user.name}-এর মূল ব্যালেন্স থেকে ${formattedAmt} টাকা কাটা হয়েছে ও TrxID (${trxId}) পাঠানো হয়েছে!`, "success");
+        }
+
+        function adminDecideRequest(reqId, decision) {
+            const req = db.requests.find(r => r.id === reqId);
+            if (!req || req.status !== "Pending") return;
+
+            req.status = decision;
+            const user = db.users.find(u => u.phone === req.userPhone);
+
+            if (decision === "Approved" && user) {
+                if (req.type === "Top-Up" || req.type === "Deposit") {
+                    user.balance += req.amount;
+                    const formattedAdded = formatAmountPlain(req.amount);
+                    const formattedTotal = formatAmountPlain(user.balance);
+                    sendInboxMessage(
+                        user,
+                        "Binance ডিপোজিট যুক্ত হয়েছে",
+                        `Dear ${user.name}, Congratulations, your Binance deposit of ${formattedAdded} taka has been added to your main balance. Current Balance: ${formattedTotal} taka.`,
+                        "balance"
+                    );
+                }
+            }
+
+            saveDB();
+            renderAdminPanel();
+            showToast(`রিকোয়েস্টটি ${decision} করা হয়েছে!`, decision === "Approved" ? "success" : "info");
+        }
+
+        function adminToggleBanUser(phone) {
+            const user = db.users.find(u => u.phone === phone);
+            if (!user) return;
+            user.banned = !user.banned;
+            saveDB();
+            renderAdminPanel();
+            showToast(`${user.name} কে ${user.banned ? 'Ban' : 'Unban'} করা হয়েছে!`, user.banned ? "error" : "success");
+        }
+
+        function adminUpdateUserWallet(phone, index) {
+            const user = db.users.find(u => u.phone === phone);
+            if (!user) return;
+
+            const newBalVal = document.getElementById(`admin-bal-input-${index}`).value;
+            const newCommVal = document.getElementById(`admin-comm-input-${index}`).value;
+            const prevBalance = Number(user.balance) || 0;
+
+            if (newBalVal !== "") {
+                const updatedBal = parseFloat(newBalVal);
+                const diff = updatedBal - prevBalance;
+                user.balance = updatedBal;
+
+                const addedOrCurrent = diff > 0 ? formatAmountPlain(diff) : formatAmountPlain(updatedBal);
+                const currentBalText = formatAmountPlain(updatedBal);
+                sendInboxMessage(
+                    user,
+                    "ব্যালেন্স আপডেট নোটিফিকেশন",
+                    `Dear ${user.name}, Congratulations, your balance of ${addedOrCurrent} taka has been added. Current Balance: ${currentBalText} taka.`,
+                    "balance"
+                );
+            }
+
+            if (newCommVal !== "") {
+                const addedComm = parseFloat(newCommVal);
+                if (!isNaN(addedComm) && addedComm > 0) {
+                    user.commission = (Number(user.commission) || 0) + addedComm;
+                    recordDailyCommission(user, addedComm);
+                }
+            }
+
+            saveDB();
+            renderAdminPanel();
+            showToast(`${user.name}-এর তথ্য আপডেট করা হয়েছে!`, "success");
+        }
+
+        function adminDecideKYC(phone, status) {
+            const user = db.users.find(u => u.phone === phone);
+            if (!user) return;
+            user.kycStatus = status;
+
+            if (status === "Verified") {
+                const currentBalText = formatAmountPlain(user.balance);
+                sendInboxMessage(
+                    user,
+                    "KYC ভেরিফিকেশন সম্পন্ন",
+                    `Dear ${user.name}, Congratulations! Your KYC verification is complete. Current Balance: ${currentBalText} taka.`,
+                    "kyc"
+                );
+            } else if (status === "Rejected") {
+                const currentBalText = formatAmountPlain(user.balance);
+                sendInboxMessage(
+                    user,
+                    "KYC ভেরিফিকেশন আপডেট",
+                    `Dear ${user.name}, your KYC request was rejected. Please submit valid NID information again. Current Balance: ${currentBalText} taka.`,
+                    "kyc"
+                );
+            }
+
+            saveDB();
+            renderAdminPanel();
+            showToast(`KYC স্ট্যাটাস ${status} করা হয়েছে!`, "success");
+        }
+
+        function adminSavePaymentSettings(e) {
+            e.preventDefault();
+            const newAddr = document.getElementById("admin-cfg-bep20").value.trim();
+            const newUsdRate = parseFloat(document.getElementById("admin-cfg-usd-rate").value);
+
+            if (isNaN(newUsdRate) || newUsdRate <= 0) {
+                showToast("সঠিক ডলার রেট দিন", "error");
+                return;
+            }
+
+            db.paymentSettings.bep20Address = newAddr;
+            db.usdToBdtRate = newUsdRate;
+            saveDB();
+            renderAdminPanel();
+            showToast(`Binance BEP20 এড্রেস এবং রেট ($1 = ৳${newUsdRate}) আপডেট হয়েছে!`, "success");
+        }
+
+        function adminUpdateCommissionRate(e) {
+            e.preventDefault();
+            const newRate = parseFloat(document.getElementById("admin-cfg-comm-rate").value);
+            if (isNaN(newRate) || newRate < 0) {
+                showToast("সঠিক কমিশন রেট দিন", "error");
+                return;
+            }
+            db.globalCommissionRate = newRate;
+            db.users.forEach(u => {
+                u.commissionRate = newRate;
+            });
+            saveDB();
+            renderAdminPanel();
+            showToast(`কমিশন রেট ${newRate}% আপডেট করা হয়েছে!`, "success");
+        }
+
+        function adminUpdatePin(e) {
+            e.preventDefault();
+            const newPin = document.getElementById("admin-new-pin").value.trim();
+            if (newPin.length < 4) {
+                showToast("কমপক্ষে ৪ অক্ষরের অ্যাডমিন পাসওয়ার্ড দিন", "error");
+                return;
+            }
+            db.adminPin = newPin;
+            saveDB();
+            e.target.reset();
+            showToast("অ্যাডমিন পাসওয়ার্ড পরিবর্তন হয়েছে!", "success");
+        }
+
+        // Initialize on Window Load
+        window.onload = function () {
+            if (!localStorage.getItem(STORAGE_KEY + "_lang") && (!localStorage.getItem(STORAGE_KEY) || !JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}").language)) {
+                db.language = "en";
+            }
+            initPlatformsSlider();
+            for (let i = 0; i < 5; i++) {
+                generateDemoTransaction();
+            }
+            setInterval(generateDemoTransaction, 60000);
+            checkSessionAndRender();
+            initFirebaseSync();
+        };
+    </script>
+</body>
+</html>
